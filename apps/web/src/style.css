@@ -43,3 +43,5 @@ button:disabled{opacity:.45;cursor:default}
 .modal{position:fixed;inset:0;z-index:20;background:#000a;display:grid;place-items:center;padding:16px}
 .modal form{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(460px,100%);max-height:92vh;overflow:auto}
 .choices{display:flex;gap:8px}.choices button{flex:1}.choices button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.top p.required{color:#ff7b6b;font-weight:600}
+.work{height:calc(100vh - 156px)}

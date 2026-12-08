@@ -2,7 +2,7 @@ import type { Project } from './schema';
 import { computeBom, type BomRow } from './bom';
 import { drawEnclosure, drawHub, drawPower, drawOutlet, drawPanel, outletNote, esc } from './draw';
 import { RC, HUB_W, hubIds, hasRail } from './model';
-import { panelGeo } from './panel';
+import { panelGeo, ringNote } from './panel';
 import { hubOfDoor } from './doors';
 import { dimensionSheet } from './dimensions';
 import { powerOf, layoutPower, isStrip, FUSE_PART, bridgePart, bridgeRun } from './power';
@@ -138,8 +138,8 @@ export function detailSvg(P: Project, bom: BomRow[], x0: number, y0: number, W: 
   return { h, w: W, svg: `<rect x="${x0}" y="${y0}" width="${W}" height="${h}" fill="#ffffff" stroke="#15181b" stroke-width=".8"/>` + viewTitle(x0 + 10, y0 + 20, 'DETAIL A — DIN RAIL TERMINAL STRIP') + s + `<text x="${x0 + W - 10}" y="${y0 + 20}" font-size="7" fill="#5b6268" text-anchor="end">enlarged 4×</text>` };
 }
 
-export function tableSvg(bom: BomRow[], x0: number, y0: number, W: number): { svg: string; h: number } {
-  const cols = [0, 22, 44, 122, 192], rh = 16, hy = y0 + 30, h = 30 + (bom.length + 1) * rh + 26;
+export function tableSvg(bom: BomRow[], x0: number, y0: number, W: number, required = ''): { svg: string; h: number } {
+  const cols = [0, 22, 44, 122, 192], rh = 16, hy = y0 + 30, h = 30 + (bom.length + 1) * rh + (required ? 40 : 26);
   let tb = `<rect x="${x0}" y="${y0}" width="${W}" height="${h}" fill="#ffffff" stroke="#15181b" stroke-width=".8"/>` + viewTitle(x0 + 10, y0 + 20, 'BILL OF MATERIALS');
   tb += `<rect x="${x0}" y="${hy}" width="${W}" height="${rh}" fill="#15181b"/>`;
   ['#', 'Qty', 'Manufacturer', 'Part number', 'Description'].forEach((t, i) => { tb += `<text x="${x0 + cols[i] + 5}" y="${hy + 11}" font-size="7.6" font-weight="700" fill="#ffffff">${t}</text>`; });
@@ -151,6 +151,7 @@ export function tableSvg(bom: BomRow[], x0: number, y0: number, W: number): { sv
     tb += `<text x="${x0 + cols[3] + 5}" y="${y + 10.8}" font-size="7.8" font-weight="700" fill="#15181b">${esc(r.pn)}</text><text x="${x0 + cols[4] + 5}" y="${y + 10.8}" font-size="6.8" fill="#15181b">${esc(r.desc)}</text>`;
   });
   tb += `<text x="${x0 + 10}" y="${hy + (bom.length + 1) * rh + 17}" font-size="6.6" fill="#5b6268">Duplex receptacles by others, recommended to be on generator power. Field cable, hookup wire and ferrules not listed.</text>`;
+  if (required) tb += `<text x="${x0 + 10}" y="${hy + (bom.length + 1) * rh + 30}" font-size="8.4" font-weight="700" fill="${RED}">${esc(required)}</text>`;
   return { svg: tb, h };
 }
 
@@ -175,9 +176,9 @@ export function embedFonts(svg: string, base64: string[]): string {
 export function buildSheets(P: Project, date: string, title?: string): Sheet[] {
   const bom = computeBom(P), geo = panelGeo(P), VB = geo.vb;
   title ??= `Low Voltage Panel · On-Q ${geo.bom.enclosure[0]}`;
-  const head = (x: number, y: number, t: string) => `<text x="${x}" y="${y}" font-size="20" font-weight="700" fill="#15181b">${t}</text><text x="${x}" y="${y + 14}" font-size="9" fill="#5b6268">${esc(title)} · ${date}</text>`;
+  const head = (x: number, y: number, t: string) => `<text x="${x}" y="${y + 28}" font-size="10" font-weight="700" fill="${RED}">${ringNote(P)}</text><text x="${x}" y="${y}" font-size="20" font-weight="700" fill="#15181b">${t}</text><text x="${x}" y="${y + 14}" font-size="9" fill="#5b6268">${esc(title)} · ${date}</text>`;
   const dim = dimensionSheet(P);
-  const det = detailSvg(P, bom, 0, 0, 470), tb = tableSvg(bom, 0, 0, 470);
+  const det = detailSvg(P, bom, 0, 0, 470), tb = tableSvg(bom, 0, 0, 470, ringNote(P));
   const hasStrip = layoutPower(powerOf(P)).placed.some((q) => isStrip(q.part.kind));
   const sheets: Sheet[] = [
     { file: 'lv-panel-1-wiring.png', scale: 3, vb: [VB.x, VB.y - 44, VB.w, VB.h + 44], inner: head(VB.x + 12, VB.y - 20, 'Wiring') + drawPanel(P) },

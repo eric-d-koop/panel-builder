@@ -1,6 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { inches, spread, dimensionSheet, buildSheets, wizardProject, emptyProject, deviceBlock, layoutPower } from '../src/index';
 
+describe('extension ring callout', () => {
+  it.each([['42', '364450-04'], ['28', '364450-03']] as const)('%s inch names ring %s on the wiring, layout, BOM and dimensions sheets', (size, pn) => {
+    const sheets = buildSheets(wizardProject({ size, doors: 1 }), '2026-01-01').filter((s) => !s.file.includes('detail'));
+    expect(sheets).toHaveLength(4);
+    for (const s of sheets) expect(s.inner, s.file).toContain(`REQUIRED: extension ring ${pn}`);
+  });
+});
+
 describe('outlet note', () => {
   it('appears on the wiring, layout and BOM sheets', () => {
     const [wiring, layout, , bom] = buildSheets(wizardProject({ size: '28', doors: 1 }), '2026-01-01');

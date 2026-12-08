@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   drawPanel, terms, wireColor, colorHex, isCord, isNet, autoColor, alignEps, computeBom, bomCsv, validate, DEFAULT_DOOR_AMPS,
-  MANUAL, panelGeo, railSlot, underHubs, setDoorOptions, HUB_H, addDoor, removeEndpoint, hubOfDoor, hubIds, hubName, powerLength, powerOf, layoutPower, orphanedByPower, powerTerminals, type PowerConfig, type PowerItem, EP_W, OUT_W, epH, epLeft, COL_R, wirePath, type Project, type Endpoint,
+  MANUAL, panelGeo, ringNote, railSlot, underHubs, setDoorOptions, HUB_H, addDoor, removeEndpoint, hubOfDoor, hubIds, hubName, powerLength, powerOf, layoutPower, orphanedByPower, powerTerminals, type PowerConfig, type PowerItem, EP_W, OUT_W, epH, epLeft, COL_R, wirePath, type Project, type Endpoint,
 } from '@panel/core';
 import { persist, clone } from './store';
 import type { Api } from './api';
@@ -190,7 +190,7 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
   return (
     <>
       <header className="top">
-        <div><h1>Low Voltage Panel — wiring</h1><p>On-Q {geo.bom.enclosure[0]} · {hubIds(P).length}× UniFi Door Hub · true scale, millimetres</p></div>
+        <div><h1>Low Voltage Panel — wiring</h1><p>On-Q {geo.bom.enclosure[0]} · {hubIds(P).length}× UniFi Door Hub · true scale, millimetres</p><p className="required">{ringNote(P)}</p></div>
         <div className="acts">
           <span id="status" role="status">{busy || status}</span>
           <button className="pri" aria-pressed={P.tidy !== false} onClick={() => mutate((p) => { p.tidy = p.tidy === false; })}>{P.tidy !== false ? 'Show direct lines' : 'Clean up wiring'}</button>

@@ -16,6 +16,9 @@ const SIZES = {
   },
 } as const;
 
+/** Printed on the drawings so the extra depth is planned for. */
+export const ringNote = (P: { size?: PanelSize } = {}) => `REQUIRED: extension ring ${SIZES[P.size ?? '42'].bom.ring[0]}. Plan for the added depth.`;
+
 export function panelGeo(P: { size?: PanelSize } = {}) {
   const size: PanelSize = P.size ?? '42', s = SIZES[size], h = s.height, dy = h - SIZES['42'].height;
   const base = geometry.rails[0];
