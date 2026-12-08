@@ -25,7 +25,7 @@ Render free web service (sleeps when idle, ~30 s cold start), Neon free Postgres
     npm install
     npm test                      # vitest: BOM == data/bom.csv, colour rules, routing, sheet rendering
     npm run dev                   # editor at http://localhost:5173 (no server or accounts needed)
-    npm run e2e                   # Playwright (start `npm run dev` first)
+    npm run e2e                   # Playwright (starts its own servers)
     AUTH_MODE=dev DATABASE_URL=... npm run start -w apps/api   # API (dev auth trusts x-org-id header)
     npm run render:ref            # writes out/lv-panel-{1..4}.png from data/reference-project.json
 

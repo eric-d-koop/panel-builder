@@ -1,5 +1,5 @@
 import { ProjectSchema, alignEps, type Project } from '@panel/core';
-import ref from '../../../data/reference-project.json';
+import ref from '../../../data/starter-project.json';
 
 const KEY = 'panel-builder-v1';
 export function loadInitial(): Project {

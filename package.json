@@ -11,7 +11,7 @@
     "render:ref": "tsx packages/core/scripts/render-reference.ts",
     "dev": "npm run dev -w apps/web",
     "build": "npm run build -w apps/web",
-    "e2e": "playwright test e2e"
+    "e2e": "playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

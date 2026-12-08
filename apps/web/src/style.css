@@ -31,3 +31,7 @@ td{border-bottom:1px solid var(--line);padding:6px 4px;vertical-align:top}tbody 
 .work{height:calc(100vh - 140px)}select{min-height:40px;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.low,tr.low td{background:#3a3010!important;outline:1px solid #f2c80f}.warn{color:#f2c80f}
 td input{min-height:32px;padding:2px 6px}
+.cloudbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 20px;border-bottom:1px solid var(--line)}.cloudbar label{margin:0}.cloudbar select{width:auto;min-width:220px}.spacer{flex:1}
+.banner{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 20px;background:#4a1c14;border-bottom:1px solid #ff7b6b}
+.history{max-height:220px;overflow:auto;padding:0 20px;border-bottom:1px solid var(--line)}.loading{padding:40px;text-align:center}
+.signin{display:grid;place-items:center;gap:16px;padding:40px}

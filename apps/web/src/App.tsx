@@ -3,20 +3,27 @@ import {
   drawPanel, terms, wireColor, colorHex, isCord, isNet, autoColor, alignEps, computeBom, bomCsv, validate, DEFAULT_DOOR_AMPS,
   MANUAL, VB, RAIL, HUB_H, PWR_L, EP_W, OUT_W, epH, epLeft, COL_R, wirePath, type Project, type Endpoint,
 } from '@panel/core';
-import { loadInitial, persist, clone } from './store';
+import { persist, clone } from './store';
+import type { Api } from './api';
 import { exportAll } from './exportPng';
 import { BlockEditor } from './BlockEditor';
 
 type Sel = { type: 'term' | 'wire' | 'ep'; id: string } | null;
 type Drag = { kind: 'dev' | 'ep'; id: string; sx: number; sy: number; orig: number; ox: number; oy: number; moved: boolean };
 
-export function App() {
+/** Where the panel editor saves: this browser, or a server project. Resolves to the status text. */
+export interface Storage { save(p: Project, label?: string): Promise<string> }
+export const browserStorage: Storage = { save: async (p) => { persist(p); return 'Saved in this browser'; } };
+interface ToolProps { initial: Project; storage: Storage; onChange?: (p: Project) => void; api?: Api }
+
+export function Tool(props: ToolProps) {
   const [tab, setTab] = useState<'panel' | 'blocks'>('panel');
-  return (<><nav className="tabs" aria-label="Tool"><button aria-pressed={tab === 'panel'} onClick={() => setTab('panel')}>Panel</button><button aria-pressed={tab === 'blocks'} onClick={() => setTab('blocks')}>Block editor</button></nav>{tab === 'panel' ? <PanelEditor /> : <BlockEditor />}</>);
+  return (<><nav className="tabs" aria-label="Tool"><button aria-pressed={tab === 'panel'} onClick={() => setTab('panel')}>Panel</button><button aria-pressed={tab === 'blocks'} onClick={() => setTab('blocks')}>Block editor</button></nav>
+    <div hidden={tab !== 'panel'}><PanelEditor {...props} /></div>{tab === 'blocks' && <BlockEditor api={props.api} />}</>);
 }
 
-function PanelEditor() {
-  const [P, setP] = useState<Project>(loadInitial);
+function PanelEditor({ initial, storage, onChange }: ToolProps) {
+  const [P, setP] = useState<Project>(initial);
   const [hist, setHist] = useState<Project[]>([]);
   const [future, setFuture] = useState<Project[]>([]);
   const [sel, setSel] = useState<Sel>(null);
@@ -33,8 +40,24 @@ function PanelEditor() {
   const issues = useMemo(() => validate(P, T), [P, T]);
   const inner = useMemo(() => drawPanel(P, { sel, pending, interactive: true }), [P, sel, pending]);
 
-  /* autosave (debounced) */
-  useEffect(() => { setStatus('Saving…'); const t = setTimeout(() => { persist(P); setStatus('Saved in this browser'); }, 600); return () => clearTimeout(t); }, [P]);
+  /* autosave (debounced). Opening a project is not a change, so it must not create a revision. */
+  const savedJson = useRef(JSON.stringify(initial));
+  const dirty = useRef(false);
+  useEffect(() => {
+    onChange?.(P);
+    const json = JSON.stringify(P);
+    if (json === savedJson.current) return;
+    dirty.current = true; setStatus('Saving…');
+    const t = setTimeout(() => {
+      storage.save(P).then((msg) => { savedJson.current = json; if (JSON.stringify(Pref.current) === json) { dirty.current = false; setStatus(msg); } })
+        .catch((e) => setStatus('Not saved: ' + (e as Error).message));
+    }, 800);
+    return () => clearTimeout(t);
+  }, [P]);
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => { if (dirty.current) e.preventDefault(); };
+    window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn);
+  }, []);
 
   const snap = () => { setHist((h) => [...h.slice(-59), clone(Pref.current)]); setFuture([]); };
   const mutate = (fn: (p: Project) => void, record = true) => { if (record) snap(); const n = clone(Pref.current); fn(n); setP(n); };
@@ -43,6 +66,7 @@ function PanelEditor() {
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
+      if (!svgRef.current?.getClientRects().length) return; // panel tab hidden
       if (e.key === 'Escape') { setPending(null); setSel(null); }
       const typing = /INPUT|TEXTAREA/.test((document.activeElement?.tagName) || '');
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); e.shiftKey ? redo() : undo(); }

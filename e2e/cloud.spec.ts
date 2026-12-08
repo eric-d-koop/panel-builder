@@ -1,0 +1,40 @@
+import { test, expect, type Page } from '@playwright/test';
+const URL_ = 'http://localhost:5174';
+const wire = async (page: Page, a: string, b: string) => {
+  await page.locator(`[data-t="${a}"]`).dispatchEvent('pointerdown', { bubbles: true });
+  await page.locator(`[data-t="${b}"]`).dispatchEvent('pointerdown', { bubbles: true });
+};
+
+test('server projects: autosave, reload, named revision, restore, stale tab is refused', async ({ page, context }) => {
+  await page.goto(URL_);
+  await expect(page.getByText('21 wires')).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(page.getByText('Revision 1', { exact: true })).toBeVisible(); // opening a project creates no revision
+
+  const stale = await context.newPage(); await stale.goto(URL_); await expect(stale.getByText('21 wires')).toBeVisible();
+
+  await wire(page, 'hub1:t5', 'hub2:t5');
+  await expect(page.locator('#status')).toHaveText('Saved (revision 2)');
+  await page.reload(); await expect(page.getByText('22 wires')).toBeVisible(); // persisted on the server
+
+  // the stale tab may not overwrite
+  await wire(stale, 'hub1:t8', 'hub2:t8');
+  await expect(stale.getByRole('alert')).toContainText('Conflict');
+  await page.reload(); await expect(page.getByText('22 wires')).toBeVisible();
+  await stale.getByRole('button', { name: 'Load latest' }).click();
+  await expect(stale.getByRole('alert')).toHaveCount(0); await expect(stale.getByText('22 wires')).toBeVisible();
+  await stale.close();
+
+  page.once('dialog', (d) => d.accept('Issued to customer'));
+  await page.getByRole('button', { name: 'Save named revision' }).click();
+  await expect(page.getByText('Revision 3', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'History' }).click();
+  await expect(page.getByRole('cell', { name: 'Issued to customer' })).toBeVisible();
+  await page.getByRole('row').filter({ has: page.getByRole('cell', { name: '1', exact: true }) }).getByRole('button', { name: 'Restore' }).click();
+  await expect(page.getByText('21 wires')).toBeVisible();
+  await expect(page.getByText('Revision 4', { exact: true })).toBeVisible(); // restore appends
+
+  page.once('dialog', (d) => d.accept('Second site'));
+  await page.getByRole('button', { name: 'New project' }).click();
+  await expect(page.getByText('0 wires')).toBeVisible();
+});

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import type { Api } from './api';
 import { parseDxf, diffBlocks, LOW_CONFIDENCE, BLOCKS, type Block } from '@panel/core';
 
 interface Term { key: string; name: string; group: string; x: number; y: number; confidence?: number }
@@ -10,7 +11,7 @@ const lib = (): Record<string, Block[]> => { try { return JSON.parse(localStorag
 const blank = (): Draft => ({ name: '', partNumber: '', manufacturer: '', w: 100, h: 60, mount: 'din35', terminals: [], conf: {} });
 const num = (v: string) => (Number.isFinite(+v) ? +v : 0);
 
-export function BlockEditor() {
+export function BlockEditor({ api }: { api?: Api }) {
   const [d, setD] = useState<Draft>(blank);
   const [img, setImg] = useState<{ url: string; w: number; h: number } | null>(null);
   const [mmPerPx, setMmPerPx] = useState(0.2);
@@ -65,7 +66,10 @@ export function BlockEditor() {
   const save = () => {
     if (!d.name.trim()) { setMsg('Give the block a name first.'); return; }
     const L = lib(), s = slug(d); L[s] = [...(L[s] ?? []), asBlock()]; localStorage.setItem(LIB, JSON.stringify(L));
-    setMsg(`Saved ${d.name} as version ${L[s].length}. Existing projects keep their pinned version.`);
+    const local = L[s].length;
+    if (!api) { setMsg(`Saved ${d.name} as version ${local}. Existing projects keep their pinned version.`); return; }
+    api.saveBlock(asBlock()).then((r) => setMsg(`Saved ${d.name} to the team library as version ${r.version}. Existing projects keep their pinned version.`))
+      .catch((e) => setMsg(`Saved in this browser only: ${(e as Error).message}`));
   };
   const low = (k: string) => (d.conf[k] ?? 1) < LOW_CONFIDENCE ? 'low' : '';
 

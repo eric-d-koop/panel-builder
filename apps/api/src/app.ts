@@ -88,8 +88,11 @@ export function createApp(db: Db, authenticate: Authenticate = devAuth) {
   app.get('/api/projects', async (c) => c.json(await db.select({ id: projects.id, name: projects.name, head: projects.headRevision }).from(projects).where(eq(projects.orgId, c.get('org').id))));
   app.post('/api/projects', async (c) => {
     const b = z.object({ name: z.string().min(1), data: ProjectSchema }).safeParse(await c.req.json()); if (!b.success) return c.json({ error: b.error.flatten() }, 400);
-    const [p] = await db.insert(projects).values({ orgId: c.get('org').id, name: b.data.name, headRevision: 1 }).returning();
-    await db.insert(projectRevisions).values({ projectId: p.id, revision: 1, data: b.data.data, createdBy: c.get('auth').userId, pinnedBlocks: Object.fromEntries(BLOCKS.map((x) => [x.id, 1])) });
+    const p = await db.transaction(async (tx) => {
+      const [row] = await tx.insert(projects).values({ orgId: c.get('org').id, name: b.data.name, headRevision: 1 }).returning();
+      await tx.insert(projectRevisions).values({ projectId: row.id, revision: 1, data: b.data.data, createdBy: c.get('auth').userId, pinnedBlocks: Object.fromEntries(BLOCKS.map((x) => [x.id, 1])) });
+      return row;
+    });
     return c.json({ id: p.id, revision: 1 }, 201);
   });
   app.get('/api/projects/:id', async (c) => {
@@ -104,20 +107,22 @@ export function createApp(db: Db, authenticate: Authenticate = devAuth) {
     const b = z.object({ baseRevision: z.number().int(), data: ProjectSchema, label: z.string().optional() }).safeParse(await c.req.json());
     if (!b.success) return c.json({ error: b.error.flatten() }, 400);
     const org = c.get('org'), id = c.req.param('id');
-    const bumped = await db.update(projects).set({ headRevision: b.data.baseRevision + 1 })
-      .where(and(eq(projects.id, id), eq(projects.orgId, org.id), eq(projects.headRevision, b.data.baseRevision))).returning({ head: projects.headRevision });
-    if (!bumped.length) {
+    // one transaction: the head never points at a revision that was not stored
+    const saved = await db.transaction(async (tx) => {
+      const bumped = await tx.update(projects).set({ headRevision: b.data.baseRevision + 1 })
+        .where(and(eq(projects.id, id), eq(projects.orgId, org.id), eq(projects.headRevision, b.data.baseRevision))).returning({ head: projects.headRevision });
+      if (!bumped.length) return null;
+      const [prev] = await tx.select().from(projectRevisions).where(and(eq(projectRevisions.projectId, id), eq(projectRevisions.revision, b.data.baseRevision)));
+      await tx.insert(projectRevisions).values({ projectId: id, revision: bumped[0].head, data: b.data.data, label: b.data.label, createdBy: c.get('auth').userId, pinnedBlocks: prev?.pinnedBlocks ?? {} });
+      return bumped[0].head;
+    });
+    if (saved === null) {
       const [p] = await db.select().from(projects).where(and(eq(projects.id, id), eq(projects.orgId, org.id)));
       if (!p) return c.json({ error: 'Not found' }, 404);
       return c.json({ error: `Conflict: you edited revision ${b.data.baseRevision}, but the project is now at revision ${p.headRevision}. Reload to see the latest, then reapply your change.`, head: p.headRevision }, 409);
     }
-    const prev = await loadProjectPins(id, b.data.baseRevision);
-    await db.insert(projectRevisions).values({ projectId: id, revision: bumped[0].head, data: b.data.data, label: b.data.label, createdBy: c.get('auth').userId, pinnedBlocks: prev });
-    return c.json({ revision: bumped[0].head }, 201);
+    return c.json({ revision: saved }, 201);
   });
-  async function loadProjectPins(id: string, rev: number) {
-    const [r] = await db.select().from(projectRevisions).where(and(eq(projectRevisions.projectId, id), eq(projectRevisions.revision, rev))); return (r?.pinnedBlocks ?? {}) as Record<string, number>;
-  }
   app.get('/api/projects/:id/revisions', async (c) => {
     const p = await loadProject(c.get('org').id, c.req.param('id')); if (!p) return c.json({ error: 'Not found' }, 404);
     return c.json(await db.select({ revision: projectRevisions.revision, label: projectRevisions.label, by: projectRevisions.createdBy, at: projectRevisions.createdAt }).from(projectRevisions).where(eq(projectRevisions.projectId, p.row.id)).orderBy(desc(projectRevisions.revision)));
