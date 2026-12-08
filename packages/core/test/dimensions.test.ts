@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { inches, spread, dimensionSheet, buildSheets, wizardProject, emptyProject, deviceBlock, layoutPower, terms, termText, wireColor, autoColor, buildDxf } from '../src/index';
+import { inches, spread, dimensionSheet, buildSheets, wizardProject, emptyProject, deviceBlock, layoutPower, terms, termText, wireColor, autoColor, buildDxf, fileBase } from '../src/index';
 
 describe('extension ring callout', () => {
   it.each([['42', '364450-04'], ['28', '364450-03']] as const)('%s inch names ring %s on the wiring, layout, BOM and dimensions sheets', (size, pn) => {
@@ -22,6 +22,14 @@ describe('network box', () => {
     const dxf = buildDxf(p, '2026-01-01').split('\r\n');
     expect(dxf).toContain('Network switch');
     expect(dxf.some((l) => /Network switch - |\bPort$/.test(l))).toBe(false);
+  });
+});
+
+describe('download names', () => {
+  it('uses the project name, made safe for a file', () => {
+    expect(fileBase('Smith Residence')).toBe('Smith Residence');
+    expect(fileBase('  Lot 4/5: "Gate" <rev?>  ')).toBe('Lot 4-5- -Gate- -rev');
+    expect(fileBase('../..')).toBe('lv-panel'); expect(fileBase('')).toBe('lv-panel'); expect(fileBase()).toBe('lv-panel');
   });
 });
 

@@ -167,6 +167,9 @@ export const sheetSvg = (s: Sheet) => {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${w * s.scale}" height="${h * s.scale}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff"/>${s.inner}</svg>`;
 };
 
+/** A project name made safe to use in a file name. */
+export const fileBase = (name?: string) => (name ?? '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').replace(/\s+/g, ' ').replace(/^[ .-]+|[ .-]+$/g, '').slice(0, 80) || 'lv-panel';
+
 /** Font files an SVG must carry so it looks the same on any computer. */
 export const SHEET_FONTS = [
   ['Barlow', 400, 'Barlow-Regular'], ['Barlow', 600, 'Barlow-SemiBold'], ['Barlow', 700, 'Barlow-Bold'],

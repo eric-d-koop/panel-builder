@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  drawPanel, terms, termText, wireColor, colorHex, isCord, isNet, autoColor, alignEps, computeBom, bomCsv, buildDxf, validate, DEFAULT_DOOR_AMPS,
+  drawPanel, terms, termText, wireColor, colorHex, isCord, isNet, autoColor, alignEps, computeBom, bomCsv, buildDxf, fileBase, validate, DEFAULT_DOOR_AMPS,
   MANUAL, panelGeo, ringNote, railSlot, underHubs, setDoorOptions, HUB_H, addDoor, removeEndpoint, hubOfDoor, hubIds, hubName, powerLength, powerOf, layoutPower, orphanedByPower, powerTerminals, type PowerConfig, type PowerItem, EP_W, OUT_W, epH, epLeft, COL_R, wirePath, type Project, type Endpoint,
 } from '@panel/core';
 import { persist, clone } from './store';
@@ -14,14 +14,15 @@ type Drag = { kind: 'dev' | 'ep'; id: string; sx: number; sy: number; orig: numb
 /** Where the panel editor saves: this browser, or a server project. Resolves to the status text. */
 export interface Storage { save(p: Project, label?: string): Promise<string> }
 export const browserStorage: Storage = { save: async (p) => { persist(p); return 'Saved in this browser'; } };
-interface ToolProps { initial: Project; storage: Storage; onChange?: (p: Project) => void; api?: Api }
+interface ToolProps { initial: Project; /** project name, used to name downloads */ name?: string; storage: Storage; onChange?: (p: Project) => void; api?: Api }
 
 export function Tool(props: ToolProps) {
   // The block editor (BlockEditor.tsx) is deliberately left out of rev 1.
   return <PanelEditor {...props} />;
 }
 
-function PanelEditor({ initial, storage, onChange }: ToolProps) {
+function PanelEditor({ initial, name, storage, onChange }: ToolProps) {
+  const base = fileBase(name);
   const [P, setP] = useState<Project>(initial);
   const [hist, setHist] = useState<Project[]>([]);
   const [future, setFuture] = useState<Project[]>([]);
@@ -150,7 +151,7 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
     return [['From device', 'From terminal', 'From label', 'To device', 'To terminal', 'To label', 'Colour'].map(q).join(','), ...rows].join('\n');
   };
   const save = (name: string, text: string, type: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); };
-  const run = async (kind: 'png' | 'svg') => { setBusy('Rendering…'); try { await exportAll(P, kind, setBusy); } catch (e) { setBusy('Export failed: ' + (e as Error).message); setTimeout(() => setBusy(''), 4000); return; } setBusy(''); };
+  const run = async (kind: 'png' | 'svg') => { setBusy('Rendering…'); try { await exportAll(P, kind, setBusy, name); } catch (e) { setBusy('Export failed: ' + (e as Error).message); setTimeout(() => setBusy(''), 4000); return; } setBusy(''); };
 
   /** Apply a power-assembly edit. Wires on removed terminals are listed first and only dropped if confirmed. */
   const applyPower = (next: PowerConfig) => {
@@ -198,8 +199,8 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
           <button aria-pressed={configPower} onClick={() => { setConfigPower(!configPower); setSel(null); setPending(null); }}>Power supply</button>
           <button onClick={addDoorWithHub}>Add door</button><button onClick={addNet}>Add network endpoint</button>
           <button onClick={() => run('png')} disabled={!!busy}>Export PNGs</button><button onClick={() => run('svg')} disabled={!!busy}>Export SVGs</button>
-          <button onClick={() => save('lv-panel.dxf', buildDxf(P, new Date().toISOString().slice(0, 10)), 'application/dxf')}>Export DXF</button>
-          <button onClick={() => save('bom.csv', bomCsv(computeBom(P)), 'text/csv')}>BOM CSV</button>
+          <button onClick={() => save(`${base}.dxf`, buildDxf(P, new Date().toISOString().slice(0, 10)), 'application/dxf')}>Export DXF</button>
+          <button onClick={() => save(`${base}-bom.csv`, bomCsv(computeBom(P)), 'text/csv')}>BOM CSV</button>
         </div>
       </header>
       <main className="work">
@@ -265,7 +266,7 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
                   <td>{T[w.b].devName}<br /><b>{T[w.b].name}</b>{label(w.b)}</td>
                 </tr>))}
             </tbody></table>
-            <div className="btns"><button onClick={() => navigator.clipboard.writeText(csv())}>Copy CSV</button><button onClick={() => save('wire-list.csv', csv(), 'text/csv')}>Download CSV</button></div>
+            <div className="btns"><button onClick={() => navigator.clipboard.writeText(csv())}>Copy CSV</button><button onClick={() => save(`${base}-wire-list.csv`, csv(), 'text/csv')}>Download CSV</button></div>
           </section>
         </aside>
       </main>

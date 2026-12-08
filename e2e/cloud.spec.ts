@@ -74,3 +74,21 @@ test('wizard: 28 inch is limited to 2 doors; builds a wired panel with named doo
   await page.reload();
   await expect(page.getByText('On-Q EN2800 · 2× UniFi Door Hub')).toBeVisible(); // size is saved
 });
+
+test('downloads are named after the project, including after a rename', async ({ page }) => {
+  await page.goto(URL_);
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project name').fill('Smith Residence');
+  await page.getByRole('button', { name: 'Build panel' }).click();
+  await expect(page.getByText('On-Q EN4280')).toBeVisible();
+  const one = async (button: string) => { const d = page.waitForEvent('download'); await page.getByRole('button', { name: button }).click(); return (await d).suggestedFilename(); };
+  expect(await one('Export DXF')).toBe('Smith Residence.dxf');
+  expect(await one('BOM CSV')).toBe('Smith Residence-bom.csv');
+  expect(await one('Download CSV')).toBe('Smith Residence-wire-list.csv');
+  expect(await one('Export SVGs')).toBe('Smith Residence-1-wiring.svg');
+  await page.waitForTimeout(2000); // let the remaining sheets finish
+  page.once('dialog', (d) => d.accept('Smith Gate'));
+  await page.getByRole('button', { name: 'Rename' }).click();
+  await expect(page.locator('#proj option:checked')).toHaveText('Smith Gate');
+  expect(await one('Export PNGs')).toBe('Smith Gate-1-wiring.png');
+});

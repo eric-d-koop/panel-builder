@@ -91,7 +91,7 @@ export function Cloud({ api, account }: { api: Api; account?: React.ReactNode })
             <td><button disabled={!!conflict || h.revision === rev} onClick={guard(async () => { const old = await api.revision(open.id, h.revision); await storage.save(parse(old.data), `Restored revision ${h.revision}`); await load(open.id); })}>Restore</button></td></tr>)}
         </tbody></table></div>
       )}
-      <Tool key={`${open.id}:${open.nonce}`} initial={open.data} storage={storage} onChange={(p) => { latest.current = p; }} api={api} />
+      <Tool key={`${open.id}:${open.nonce}`} initial={open.data} name={open.name} storage={storage} onChange={(p) => { latest.current = p; }} api={api} />
     </>
   );
 }
