@@ -25,6 +25,14 @@ export function spread(at: number[], gap: number): number[] {
   return out;
 }
 
+/** Top and bottom of everything mounted on the rail (hubs and power supply together), in enclosure mm. */
+export function deviceBlock(P: Project): { top: number; bottom: number } | null {
+  const { placed, length } = layoutPower(powerOf(P));
+  const spans = hubIds(P).map((h) => [P.pos[h], P.pos[h] + HUB_H]);
+  if (length) spans.push([P.pos.pwr + placed[0].start, P.pos.pwr + length]);
+  return spans.length ? { top: Math.min(...spans.map((s) => s[0])), bottom: Math.max(...spans.map((s) => s[1])) } : null;
+}
+
 interface Mark { at: number; label: string; from: number }
 /** Points at the same measurement share one label. */
 function merge(marks: Mark[], side: 'min' | 'max'): Mark[] {
@@ -82,14 +90,26 @@ export function dimensionSheet(P: Project): { inner: string; vb: [number, number
   s += line(0, 0, hx - 6, 0, 0.5) + line(0, H, hx - 6, H, 0.5) + line(hx, 0, hx, H) + arrow(hx, 0, 0, 1) + arrow(hx, H, 0, -1) + text(hx - 6, H / 2, `${inches(H)} overall height`, { rot: true, anchor: 'middle', size: 13 });
   s += line(0, H, 0, wy + 6, 0.5) + line(PW, H, PW, wy + 6, 0.5) + line(0, wy, PW, wy) + arrow(0, wy, 1, 0) + arrow(PW, wy, -1, 0) + text(PW / 2, wy + 15, `${inches(PW)} overall width`, { anchor: 'middle', size: 13 });
 
+  /* the whole stack of mounted devices as one block, drawn over the (empty) right-hand duct */
+  const block = deviceBlock(P);
+  if (block) {
+    const bx = sides[1].x + 22, mid = (block.top + block.bottom) / 2;
+    for (const y of [block.top, block.bottom]) s += line(RC, y, bx + 6, y, 0.9);
+    s += line(bx, block.top, bx, block.bottom, 1.1) + arrow(bx, block.top, 0, 1) + arrow(bx, block.bottom, 0, -1)
+      + `<rect x="${bx - 17}" y="${mid - 92}" width="15" height="184" fill="#ffffff"/>`
+      + text(bx - 5, mid, `${inches(block.bottom - block.top)} devices overall`, { rot: true, anchor: 'middle', size: 13 });
+  }
+
   /* overall sizes */
   const acrossRail = Math.max(0, ...placed.map((q) => (q.part.kind === 'battery' ? 141 : q.part.kind === 'ups' ? 135 : q.part.kind === 'psu' ? 66 : 58)));
+  const widest = Math.max(hubIds(P).length ? HUB_W : 0, acrossRail);
   const rows: [string, string, string][] = [
     [`Enclosure ${geo.bom.enclosure[0]}`, inches(PW), inches(H)],
     ['Wire duct', inches(sides[0].w), 'as placed above'],
     ...(rail ? [['DIN rail 35 mm', inches(geo.rail.w), inches(geo.rail.h)] as [string, string, string]] : []),
     ...(hubIds(P).length ? [['Door Hub (each)', inches(HUB_W), inches(HUB_H)] as [string, string, string]] : []),
     ...(length ? [['Power supply assembly', inches(acrossRail), inches(length - placed[0].start)] as [string, string, string]] : []),
+    ...(block ? [['All devices together', inches(widest), inches(block.bottom - block.top)] as [string, string, string]] : []),
   ];
   const ty = wy + 38, tx = -60, tw = 480, rh = 19;
   s += `<rect x="${tx}" y="${ty}" width="${tw}" height="${rh}" fill="${INK}"/>` + text(tx + 8, ty + 13, 'Overall sizes', { fill: '#fff', size: 11 }) + text(tx + 260, ty + 13, 'Width', { fill: '#fff', size: 11 }) + text(tx + 360, ty + 13, 'Height', { fill: '#fff', size: 11 });

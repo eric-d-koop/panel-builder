@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { inches, spread, dimensionSheet, buildSheets, wizardProject, emptyProject } from '../src/index';
+import { inches, spread, dimensionSheet, buildSheets, wizardProject, emptyProject, deviceBlock, layoutPower } from '../src/index';
 
 describe('dimensions sheet', () => {
   it('formats millimetres as fractional inches to 1/16', () => {
@@ -15,6 +15,16 @@ describe('dimensions sheet', () => {
     expect(svg).toContain(inches(p.pos.hub2).replace('"', '&quot;'));
     expect(svg).not.toContain('approximate');
     expect(svg).not.toMatch(/NaN|undefined/);
+  });
+  it('gives the height of the hubs and power supply as one block', () => {
+    const p = wizardProject({ size: '42', doors: 2 }), b = deviceBlock(p)!;
+    expect(b.top).toBe(p.pos.hub1);
+    expect(b.bottom).toBeCloseTo(p.pos.pwr + layoutPower(p.power!).length, 3);
+    const svg = dimensionSheet(p).inner;
+    expect(svg).toContain(`${inches(b.bottom - b.top).replace('"', '&quot;')} devices overall`);
+    expect(svg).toContain('All devices together');
+    p.pos.hub1 += 25.4; expect(deviceBlock(p)!.bottom - deviceBlock(p)!.top).toBeCloseTo(b.bottom - b.top - 25.4, 3);
+    expect(deviceBlock(emptyProject())).toBeNull();
   });
   it('follows a moved device, flags the 28 inch estimate, and works on an empty panel', () => {
     const p = wizardProject({ size: '28', doors: 1 });
