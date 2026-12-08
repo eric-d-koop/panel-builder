@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { ProjectSchema, wizardProject, wizardPower, standardPower, validate, computeBom, terms, routes, wiresOverForeignTerminals, buildSheets, doorKey, hubIds, addDoor, panelGeo, layoutPower, emptyProject, epH, HUB_H, type PanelSize } from '../src/index';
+import { ProjectSchema, wizardProject, wizardPower, standardPower, validate, computeBom, terms, routes, wiresOverForeignTerminals, buildSheets, doorKey, hubIds, addDoor, panelGeo, layoutPower, emptyProject, epH, autoColor, HUB_H, type PanelSize } from '../src/index';
 
 const ref = () => ProjectSchema.parse(JSON.parse(readFileSync('data/reference-project.json', 'utf8')));
 const pairs = (w: { a: string; b: string }[]) => w.map((x) => [x.a, x.b].sort().join(' ~ ')).sort();
@@ -62,6 +62,14 @@ describe('wizard', () => {
     };
     const hits = doorWires.filter((w) => R[w.id].slice(1).some((q, i) => cord.slice(1).some((r, j) => crosses(R[w.id][i], q, cord[j], r))));
     expect(hits.map((w) => w.id)).toEqual([]);
+  });
+  it.each(cases)('%s inch, %i door(s): relay contact in 2 is blue, Power − stays black', (size, doors) => {
+    const p = wizardProject({ size, doors });
+    for (let i = 1; i <= doors; i++) {
+      expect(p.wires.find((w) => w.a === `door${i}:d3`)!.color).toBe('Blue');
+      expect(p.wires.find((w) => w.a === `door${i}:d1`)!.color).toBe('Black');
+    }
+    expect(autoColor(p, 'pwr:k5', 'door1:d3')).toBe('Blue'); // either click order
   });
   it('28 inch: EN2800 parts, one duct stick, 2 doors maximum', () => {
     const p = wizardProject({ size: '28', doors: 2 }), bom = computeBom(p);

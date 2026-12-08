@@ -73,8 +73,9 @@ export function autoColor(P: Project, a: string, b: string): string {
   const T = terms(P), n = [T[a], T[b]].map((t) => (t ? t.name : '')).join(' | ');
   if (/AC in|receptacle/i.test(n)) return 'Black';
   if (/PoE|Port/.test(n)) return 'Purple';
+  if (/Relay contact in 2/.test(n)) return 'Blue';
   if (/TRG|Relay contact in 1|NO\b|NC\b/.test(n) && !/COM/.test(n)) return 'White';
-  if (/−|0V|Relay contact in 2/.test(n)) return 'Black';
+  if (/−|0V/.test(n)) return 'Black';
   return 'Red';
 }
 
