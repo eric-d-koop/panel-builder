@@ -2,7 +2,8 @@ import type { Project, Endpoint } from './schema';
 import { HUB_H, COL_R, hubIds, powerLength, epH, epLeft, alignEps } from './model';
 import { panelGeo, type PanelSize } from './panel';
 import { RAIL_GAP, underHubs, powerIsDocked } from './rail';
-import { emptyPower } from './power';
+import { emptyPower, powerOf } from './power';
+import type { Wire } from './schema';
 
 /** A new panel: enclosure and wire duct, plus the two by-others receptacles at the bottom. */
 export const emptyProject = (size: PanelSize = '42'): Project => {
@@ -71,4 +72,26 @@ export function removeEndpoint(P: Project, id: string) {
   P.eps = P.eps.filter((x) => x.id !== id);
   P.wires = P.wires.filter((w) => !hit(w.a) && !hit(w.b));
   for (const k of Object.keys(P.labels)) if (hit(k)) delete P.labels[k];
+  if (e.type === 'door') dropUnneededSupply(P);
+}
+
+/** A door needs the panel's supply for continuous power or for a powered trigger. Hubs run on PoE. */
+export const doorNeedsPower = (e: Endpoint) => e.continuous !== false || e.triggerPower !== false;
+
+const KIT = ['bracket', 'battery', 'ups', 'fuse', 'bk', 'og', 'cover'];
+/**
+ * Takes the UPS kit off the panel when there are doors and none of them needs power. An assembly with custom parts is
+ * left alone. Returns hand-made wires that went with it.
+ */
+export function dropUnneededSupply(P: Project): Wire[] {
+  const doors = P.eps.filter((e) => e.type === 'door'), items = powerOf(P).items;
+  if (!doors.length || doors.some(doorNeedsPower) || !items.length || !items.every((i) => KIT.includes(i.part))) return [];
+  const on = P.wires.filter((w) => w.a.startsWith('pwr:') || w.b.startsWith('pwr:'));
+  const usual = (a: string, b: string) => (/^pwr:(bt\d|bat[+-])$/.test(a) && /^pwr:(bt\d|bat[+-])$/.test(b)) || (a === 'pwr:ac' && /^out\d+:/.test(b))
+    || (/^pwr:k\d+$/.test(a) && (/^pwr:s[0-3]$/.test(b) || /^hub\d+:t[01]$/.test(b) || doors.some((d) => b.startsWith(d.id + ':'))));
+  const custom = on.filter((w) => !usual(w.a, w.b) && !usual(w.b, w.a));
+  P.wires = P.wires.filter((w) => !on.includes(w));
+  for (const k of Object.keys(P.labels)) if (k.startsWith('pwr:')) delete P.labels[k];
+  P.power = emptyPower();
+  return custom;
 }

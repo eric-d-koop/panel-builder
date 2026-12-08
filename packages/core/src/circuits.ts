@@ -1,8 +1,8 @@
 import type { Project, Wire, Endpoint } from './schema';
 import { powerOf, layoutPower, partOf, isStrip, bridgeRun, powerTerminals, MAX_BRIDGE, type PowerItem } from './power';
 import { terms, autoColor, alignEps } from './model';
-import { hubOfDoor } from './doors';
-import { railSlot } from './rail';
+import { hubOfDoor, dropUnneededSupply, doorNeedsPower } from './doors';
+import { railSlot, underHubs } from './rail';
 import { panelGeo } from './panel';
 
 export const needsContinuous = (e: Endpoint) => e.continuous !== false;
@@ -99,6 +99,15 @@ export function wireDoors(P: Project, doorIds: string[]): Wire[] {
   return custom;
 }
 
+/** The UPS and battery between end brackets; wireDoors adds the terminal strip the doors need. */
+export const upsKit = () => ({ items: [{ id: 'b1', part: 'bracket' }, { id: 'bat', part: 'battery' }, { id: 'ups', part: 'ups' }, { id: 'b2', part: 'bracket' }], bridges: [], next: 0 });
+/** Battery leads, and the AC cord to the right-hand outlet so it stays clear of the door wiring on the left. */
+export function wireSupply(P: Project) {
+  const T = terms(P);
+  for (const [a, b] of [['pwr:bt0', 'pwr:bat+'], ['pwr:bt1', 'pwr:bat-'], ['pwr:ac', T['out2:r0'] ? 'out2:r0' : 'out1:r0']])
+    if (T[a] && T[b] && !P.wires.some((w) => w.a === a || w.b === a)) P.wires.push({ id: 'w' + P.n++, a, b, color: autoColor(P, a, b) });
+}
+
 /** Doors that currently have power or lock wiring. */
 export const wiredDoors = (P: Project) => P.eps.filter((e) => e.type === 'door' && P.wires.some((w) => [w.a, w.b].some((r) => {
   const [dev, key] = r.split(':');
@@ -115,5 +124,14 @@ export function setDoorOptions(P: Project, id: string, o: { continuous?: boolean
   if (o.continuous !== undefined) { if (o.continuous) delete door.continuous; else door.continuous = false; }
   if (o.triggerPower !== undefined) { if (o.triggerPower) delete door.triggerPower; else door.triggerPower = false; }
   if (!needsContinuous(door)) for (const k of [`${id}:d0`, `${id}:d1`]) { P.wires = P.wires.filter((w) => w.a !== k && w.b !== k); delete P.labels[k]; }
-  return wireDoors(P, ids);
+  // the supply comes and goes with the need for it
+  const lost = dropUnneededSupply(P);
+  if (!powerOf(P).items.length && P.eps.some((e) => ids.includes(e.id) && doorNeedsPower(e))) {
+    P.power = upsKit();
+    P.pos.pwr = underHubs(P) ?? P.pos.pwr;
+    const rest = wireDoors(P, ids);
+    wireSupply(P);
+    return [...lost, ...rest];
+  }
+  return [...lost, ...wireDoors(P, ids)];
 }

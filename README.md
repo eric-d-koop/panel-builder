@@ -12,6 +12,7 @@ Design, wire and document low-voltage control panels. Geometry in millimetres, S
 | Per-door "Needs continuous power" (editor and wizard): off drops Power +/- and their wires; load checks then run through the hub relay | Done, tested |
 | Per-door "Trigger needs power": off wires the trigger to the hub LOCK NO / COM and drops that TRG terminal (and fuse / 0 V if no continuous power) (`circuits.ts`) | Done, tested |
 | Dimensions sheet (`dimensions.ts`), fifth export, inches: device and duct/rail positions from the top and left edges, overall sizes | Done, tested |
+| No door needs power: no UPS, battery, strip or AC cord, and no Detail A sheet | Done, tested |
 | Validation (`validate.ts`) | Done except over-current and mixed-gauge (need data; see QUESTIONS.md) |
 | Versioning (`versioning.ts`): diff, orphaned wires, never re-maps | Done; used by API and block editor |
 | Revisions (`revisions.ts` + API): append-only, stale tab gets 409 | Done; API race-tested on real Postgres (PGlite) |

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ProjectSchema, wizardProject, setDoorOptions, layoutPower, computeBom, terms, validate, doorKey, routes, wiresOverForeignTerminals, buildSheets, epH, panelGeo, type Project } from '../src/index';
+import { ProjectSchema, wizardProject, setDoorOptions, removeEndpoint, layoutPower, computeBom, terms, validate, doorKey, routes, wiresOverForeignTerminals, buildSheets, epH, panelGeo, type Project } from '../src/index';
 
 const door = (p: Project, n: number) => p.eps.find((e) => e.id === 'door' + n)!;
 const rules = (p: Project) => validate(p).map((i) => i.rule);
@@ -65,13 +65,35 @@ describe('trigger needs power', () => {
     expect(terms(p)['door1:d2'].name).toBe('Trigger in 1'); expect(terms(p)['door2:d2'].name).toBe('Trigger in 1 (+24V)');
     expect(p.wires.filter((w) => w.a.startsWith('hub1:') || w.b.startsWith('hub1:')).some((w) => (w.a + w.b).includes('pwr:'))).toBe(false);
   });
-  it('all doors dry and unpowered: no strip, no fuses or jumpers, UPS still there', () => {
-    const p = wizardProject({ size: '28', doors: 2, continuous: [false, false], triggerPower: [false, false] });
-    expect(strip(p)).toEqual([0, 0, 0]);
+  it.each([['42', 1], ['28', 2], ['42', 4]] as const)('%s inch, %i gate(s) needing nothing: no power supply, strip, AC cord or Detail A', (size, doors) => {
+    const p = wizardProject({ size, doors, continuous: Array(doors).fill(false), triggerPower: Array(doors).fill(false) });
+    expect(p.power!.items).toEqual([]);
+    expect(p.wires).toHaveLength(doors * 4); // network, reader, and the two trigger wires per door
+    expect(p.wires.some((w) => (w.a + w.b).includes('pwr:'))).toBe(false);
     const pns = computeBom(p).map((r) => r.pn);
-    for (const pn of ['3046032', '0477002.MXP', '3045143', '3045101', '3047028', '3030336']) expect(pns).not.toContain(pn);
-    expect(pns).toContain('1359613'); expect(validate(p)).toEqual([]);
-    for (const s of buildSheets(p, '2026-01-01')) expect(s.inner).not.toMatch(/NaN|undefined/);
+    for (const pn of ['1359613', '1394729', '3046032', '0477002.MXP', '3045143', '3045101', '3047028', '3022276']) expect(pns).not.toContain(pn);
+    expect(pns).toContain('0801733'); // hubs still need the rail
+    expect(validate(p)).toEqual([]);
+    const sheets = buildSheets(p, '2026-01-01');
+    expect(sheets.map((s) => s.file)).toEqual(['lv-panel-1-wiring.png', 'lv-panel-2-layout.png', 'lv-panel-4-bom.png', 'lv-panel-5-dimensions.png']);
+    for (const s of sheets) expect(s.inner).not.toMatch(/NaN|undefined/);
+  });
+  it('the supply goes when the last need goes, and comes back wired', () => {
+    const p = wizardProject({ size: '42', doors: 1 }), original = pairs(p);
+    setDoorOptions(p, 'door1', { continuous: false });
+    expect(p.power!.items.length).toBeGreaterThan(0); // trigger still needs it
+    expect(setDoorOptions(p, 'door1', { triggerPower: false })).toEqual([]);
+    expect(p.power!.items).toEqual([]);
+    expect(pairs(p)).toEqual(pairs(wizardProject({ size: '42', doors: 1, continuous: [false], triggerPower: [false] })));
+    setDoorOptions(p, 'door1', { triggerPower: true }); setDoorOptions(p, 'door1', { continuous: true });
+    expect(pairs(p)).toEqual(original);
+    expect(p.pos.pwr).toBeCloseTo(p.pos.hub1 + 126 + 25, 3);
+  });
+  it('removing the only powered door takes the supply with it', () => {
+    const p = wizardProject({ size: '42', doors: 2, continuous: [true, false], triggerPower: [true, false] });
+    removeEndpoint(p, 'door1');
+    expect(p.power!.items).toEqual([]);
+    expect(p.wires.some((w) => (w.a + w.b).includes('pwr:'))).toBe(false);
   });
   it('changing it in the editor gives the same wiring and strip as the wizard, and back again', () => {
     const p = wizardProject({ size: '42', doors: 2 }), original = pairs(p);
