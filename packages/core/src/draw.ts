@@ -10,14 +10,37 @@ const HUB_BOT = ['12V out +', '12V out −', 'Motion +', 'Motion −', 'Button +
 const HUB_PORTS: [string, number][] = [['PoE in (uplink)', 98.5], ['PoE out 1', 72.25], ['PoE out 2', 58.25], ['PoE out 3', 44], ['PoE out 4', 30.25]];
 const UPS_SHORT = ['2.1 +', '2.2 +', '2.3 −', '2.4 −', 'DC OK', 'BAT', 'SVC', 'ALM', 'RDY', 'START', 'REM', 'T', 'T'];
 
-export function drawEnclosure(rail = true, geo = panelGeo()): string {
+type LabelAt = { x: number; y: number };
+export const DUCT_LABEL = { halfLength: 68, halfWidth: 7 };
+/**
+ * Where to print each vertical duct's name so no wire runs through it: the middle of the duct if that is clear,
+ * otherwise the nearest clear spot. A duct too full for its name gets null (no label): the other duct carries it.
+ */
+export function ductLabelSpots(geo: ReturnType<typeof panelGeo>, wires: [number, number][][]): Record<string, LabelAt | null> {
+  const { halfLength: L, halfWidth: W } = DUCT_LABEL, out: Record<string, LabelAt | null> = {};
+  const clear = (x: number, y: number) => wires.every((pts) => pts.every((p, i) => {
+    if (!i) return true;
+    const q = pts[i - 1]; // routed wires are made of horizontal and vertical runs
+    return Math.max(p[0], q[0]) < x - W || Math.min(p[0], q[0]) > x + W || Math.max(p[1], q[1]) < y - L || Math.min(p[1], q[1]) > y + L;
+  }));
+  for (const d of geo.ducts.filter((x) => x.orientation === 'vertical')) {
+    const mid = d.y + d.h / 2, reach = d.h / 2 - L - 4;
+    out[d.id] = null;
+    search: for (let dy = 0; dy <= reach; dy += 10) for (const y of dy ? [mid + dy, mid - dy] : [mid]) for (const dx of [0, -12, 12, -22, 22]) {
+      if (clear(d.x + d.w / 2 + dx, y)) { out[d.id] = { x: d.x + d.w / 2 + dx, y }; break search; }
+    }
+  }
+  return out;
+}
+
+export function drawEnclosure(rail = true, geo = panelGeo(), spots: Record<string, LabelAt | null> = {}): string {
   const { ducts, rail: RAIL, vb: VB, h: PH, holes: H } = geo;
   let s = `<rect x="${VB.x}" y="${VB.y}" width="${VB.w}" height="${VB.h}" fill="transparent"/>`;
   s += `<rect x="0" y="0" width="${PW}" height="${PH}" rx="2" fill="#fafaf9" stroke="#2b2f33" stroke-width="1.6"/><rect x="4" y="4" width="${PW - 8}" height="${PH - 8}" fill="none" stroke="#2b2f33" stroke-width=".5"/>`;
   const hole = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff" stroke="#4a5056" stroke-width=".7"/>`;
   for (let i = 0; i < H.count; i++) for (const x of H.columnsX) s += hole(x, H.firstY + i * H.pitchY);
   for (const ex of H.extra) for (const y of ex.ys) s += hole(ex.x, y);
-  const duct = (x: number, y: number, w: number, h: number, vert: boolean, label: string) => {
+  const duct = (x: number, y: number, w: number, h: number, vert: boolean, label: string, at?: LabelAt | null) => {
     let d = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#f1f2f3" stroke="#5f656b" stroke-width="1"/>`;
     const n = Math.floor((vert ? h : w) / 12.7);
     for (let i = 0; i < n; i++) {
@@ -26,12 +49,13 @@ export function drawEnclosure(rail = true, geo = panelGeo()): string {
         ? `<rect x="${x}" y="${y + o}" width="8" height="3.2" fill="#8e959b"/><rect x="${x + w - 8}" y="${y + o}" width="8" height="3.2" fill="#8e959b"/>`
         : `<rect x="${x + o}" y="${y}" width="3.2" height="8" fill="#8e959b"/><rect x="${x + o}" y="${y + h - 8}" width="3.2" height="8" fill="#8e959b"/>`;
     }
+    if (at === null) return d;
     d += vert
-      ? `<text x="${x + w / 2}" y="${y + h / 2}" font-size="9" fill="#2b2f33" text-anchor="middle" letter-spacing="2" transform="rotate(-90 ${x + w / 2} ${y + h / 2})" font-family="Barlow Condensed">${label}</text>`
+      ? `<text x="${at?.x ?? x + w / 2}" y="${at?.y ?? y + h / 2}" font-size="9" fill="#2b2f33" text-anchor="middle" letter-spacing="2" transform="rotate(-90 ${at?.x ?? x + w / 2} ${at?.y ?? y + h / 2})" font-family="Barlow Condensed">${label}</text>`
       : `<text x="${x + w / 2}" y="${y + h / 2 + 3}" font-size="9" fill="#2b2f33" text-anchor="middle" letter-spacing="2" font-family="Barlow Condensed">${label}</text>`;
     return d;
   };
-  for (const d of ducts) { const v = d.orientation === 'vertical'; s += duct(d.x, d.y, d.w, d.h, v, v ? 'VERTICAL PANDUIT 3×3' : 'HORIZONTAL PANDUIT 3×3'); }
+  for (const d of ducts) { const v = d.orientation === 'vertical'; s += duct(d.x, d.y, d.w, d.h, v, v ? 'VERTICAL PANDUIT 3×3' : 'HORIZONTAL PANDUIT 3×3', spots[d.id]); }
   if (!rail) return s;
   s += `<rect x="${RAIL.x}" y="${RAIL.y}" width="${RAIL.w}" height="${RAIL.h}" fill="#d9dde1" stroke="#8d949a" stroke-width=".6"/><rect x="${RAIL.x}" y="${RAIL.y}" width="4" height="${RAIL.h}" fill="#b2b8be"/><rect x="${RAIL.x + RAIL.w - 4}" y="${RAIL.y}" width="4" height="${RAIL.h}" fill="#b2b8be"/>`;
   for (let i = 0; i * 25 + 20 <= RAIL.h; i++) s += `<rect x="${RC - 3.1}" y="${RAIL.y + 5 + i * 25}" width="6.2" height="15" rx="3.1" fill="#7d858c"/>`;
@@ -162,7 +186,7 @@ export interface PanelOpts { sel?: { type: string; id: string } | null; pending?
 /** Full wiring view. Pass interactive=false for exports (no hover titles, no pending line). */
 export function drawPanel(P: Project, o: PanelOpts = {}): string {
   const T = terms(P), sel = o.sel ?? null;
-  let s = outletNote(P) + drawEnclosure(hasRail(P), panelGeo(P)) + hubIds(P).map((h) => drawHub(P, h)).join('') + drawPower(P) + P.eps.map((e) => drawEp(P, e, sel?.type === 'ep' ? sel.id : null)).join('');
+  let s = outletNote(P) + drawEnclosure(hasRail(P), panelGeo(P), P.tidy !== false ? ductLabelSpots(panelGeo(P), Object.values(routes(P, T))) : {}) + hubIds(P).map((h) => drawHub(P, h)).join('') + drawPower(P) + P.eps.map((e) => drawEp(P, e, sel?.type === 'ep' ? sel.id : null)).join('');
   const used = new Set<string>(), R = P.tidy !== false ? routes(P, T) : null;
   let plugs = '';
   for (const w of P.wires) {

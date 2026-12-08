@@ -6,6 +6,7 @@ import { computeBom } from './bom';
 import { drawEnclosure, drawHub, drawPower, drawEp, outletNote, OUTLET_NOTE } from './draw';
 import { layoutCallouts, detailSvg } from './sheets';
 import { dimensionSheet } from './dimensions';
+import { hubOfDoor } from './doors';
 import { powerOf, layoutPower, isStrip } from './power';
 
 /**
@@ -119,8 +120,14 @@ export function buildDxf(P: Project, date: string): string {
   for (const h of hubIds(P)) { const n = 'DOOR_HUB_' + h.slice(3); block(n, (o) => svgToEntities(o, local, drawHub(P, h), on('DEV-HUB'))); devices.push([n, 'DEV-HUB']); }
   if (layoutPower(powerOf(P)).length) { block('POWER_SUPPLY', (o) => svgToEntities(o, local, drawPower(P), on('DEV-POWER'))); devices.push(['POWER_SUPPLY', 'DEV-POWER']); }
   const field: [string, string][] = [];
-  P.eps.forEach((e, i) => {
-    const n = `${e.type === 'door' ? 'DOOR' : e.type === 'net' ? 'NETWORK' : 'OUTLET'}_${i + 1}`, layer = e.type === 'outlet' ? 'DEV-OUTLET' : 'FIELD';
+  // numbered per kind; a door takes the number of its hub (DOOR_1 goes with DOOR_HUB_1)
+  const used = new Set<string>();
+  P.eps.forEach((e) => {
+    const kind = e.type === 'door' ? 'DOOR' : e.type === 'net' ? 'NETWORK' : 'OUTLET';
+    let no = +(e.type === 'door' ? hubOfDoor(P, e)?.slice(3) ?? 1 : 1);
+    while (used.has(`${kind}_${no}`)) no++;
+    const n = `${kind}_${no}`, layer = e.type === 'outlet' ? 'DEV-OUTLET' : 'FIELD';
+    used.add(n);
     block(n, (o) => svgToEntities(o, local, drawEp(P, e), on(layer)));
     field.push([n, layer]);
   });

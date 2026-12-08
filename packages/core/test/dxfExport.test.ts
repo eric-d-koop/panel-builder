@@ -35,5 +35,9 @@ describe('DXF export', () => {
     expect(count('DEV-POWER')).toBe(3);
     expect(dxf.entities.filter((e: any) => e.layer === 'DIMENSIONS' && e.type === 'CIRCLE')).toHaveLength(0);
   });
+  it('numbers door and switch blocks sensibly', () => {
+    const names = Object.keys(dxf.blocks).filter((n) => /^(DOOR_\d|NETWORK|OUTLET)/.test(n)).sort();
+    expect(names).toEqual(['DOOR_1', 'DOOR_2', 'NETWORK_1', 'OUTLET_1', 'OUTLET_2']);
+  });
   it('works for an empty panel', () => { const e = buildDxf(emptyProject('28'), '2026-01-01'); expect(e).not.toMatch(/NaN|undefined/); expect(parse(e).entities.length).toBeGreaterThan(10); });
 });
