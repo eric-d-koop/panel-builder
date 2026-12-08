@@ -6,6 +6,7 @@ export function Wizard({ onCreate, onCancel }: { onCreate: (name: string, data: 
   const [size, setSize] = useState<PanelSize>('42');
   const [doors, setDoors] = useState(2);
   const [names, setNames] = useState<string[]>([]);
+  const [continuous, setContinuous] = useState<boolean[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const max = panelGeo({ size }).maxDoors, count = Math.min(doors, max);
@@ -18,7 +19,7 @@ export function Wizard({ onCreate, onCancel }: { onCreate: (name: string, data: 
 
   return (
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="wz">
-      <form onSubmit={(e) => { e.preventDefault(); void create(() => wizardProject({ size, doors: count, names }))(); }}>
+      <form onSubmit={(e) => { e.preventDefault(); void create(() => wizardProject({ size, doors: count, names, continuous }))(); }}>
         <h2 id="wz">New panel</h2>
         <label htmlFor="wn">Project name</label><input id="wn" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Low Voltage Panel" maxLength={120} />
         <label>Panel size</label>
@@ -28,7 +29,8 @@ export function Wizard({ onCreate, onCancel }: { onCreate: (name: string, data: 
         {max < 4 && <p className="note">A {size} inch panel takes at most {max} doors.</p>}
         {Array.from({ length: count }, (_, i) => (
           <div key={i}><label htmlFor={`d${i}`}>Door {i + 1} name</label>
-            <input id={`d${i}`} value={names[i] ?? ''} placeholder={`Door ${i + 1}`} maxLength={60} onChange={(e) => { const n = [...names]; n[i] = e.target.value; setNames(n); }} /></div>
+            <input id={`d${i}`} value={names[i] ?? ''} placeholder={`Door ${i + 1}`} maxLength={60} onChange={(e) => { const n = [...names]; n[i] = e.target.value; setNames(n); }} />
+            <label className="check"><input type="checkbox" checked={continuous[i] !== false} onChange={(e) => { const n = [...continuous]; n[i] = e.target.checked; setContinuous(n); }} /> Door {i + 1} needs continuous power</label></div>
         ))}
         {error && <p className="hint warn" role="alert">{error}</p>}
         <div className="btns">

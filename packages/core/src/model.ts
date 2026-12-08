@@ -30,9 +30,11 @@ export const COLORS: [string, string][] = [
 export const MANUAL = ['Black', 'Red', 'Brown', 'Blue', 'Green', 'White'];
 export const colorHex = (n: string) => (COLORS.find((c) => c[0] === n) || COLORS[1])[1];
 
-export const DOOR_T = ['Power + (continuous)', 'Power − (continuous)', 'Relay contact in 1', 'Relay contact in 2', 'Reader (PoE)'];
+export const DOOR_T = ['Power + (continuous)', 'Power − (continuous)', 'Trigger in 1 (+24V)', 'Trigger in 2', 'Reader (PoE)'];
 export const epLeft = (e: Endpoint) => e.x + EP_W / 2 < PW / 2;
-export const epH = (e: Endpoint) => (e.type === 'outlet' ? OUT_H : e.type === 'door' ? 14 + DOOR_T.length * 11 : 25);
+/** A door's terminals, top to bottom. Keys never change; the two power terminals can be switched off. */
+export const doorRows = (e: Endpoint) => DOOR_T.map((name, i) => ({ key: 'd' + i, name })).filter((r) => e.continuous !== false || (r.key !== 'd0' && r.key !== 'd1'));
+export const epH = (e: Endpoint) => (e.type === 'outlet' ? OUT_H : e.type === 'door' ? 14 + doorRows(e).length * 11 : 25);
 export const hubName = (id: string) => 'Door Hub ' + id.slice(3);
 export const epType = (P: Project, dev: string) => P.eps.find((x) => x.id === dev)?.type ?? null;
 
@@ -51,7 +53,7 @@ export function terms(P: Project): TermMap {
   for (const e of P.eps) {
     if (e.type === 'outlet') { add(e.id, e.name, 'r0', 'Receptacle 1', e.x + 34, e.y); add(e.id, e.name, 'r1', 'Receptacle 2', e.x + 80, e.y); continue; }
     const px = epLeft(e) ? e.x + EP_W - 4 : e.x + 4;
-    if (e.type === 'door') DOOR_T.forEach((n, i) => add(e.id, e.name, 'd' + i, n, px, e.y + 14 + (i + 0.5) * 11));
+    if (e.type === 'door') doorRows(e).forEach((r, i) => add(e.id, e.name, r.key, r.name, px, e.y + 14 + (i + 0.5) * 11));
     else add(e.id, e.name, 'port', 'Port', px, e.y + 14 + 5.5);
   }
   return T;
@@ -73,8 +75,8 @@ export function autoColor(P: Project, a: string, b: string): string {
   const T = terms(P), n = [T[a], T[b]].map((t) => (t ? t.name : '')).join(' | ');
   if (/AC in|receptacle/i.test(n)) return 'Black';
   if (/PoE|Port/.test(n)) return 'Purple';
-  if (/Relay contact in 2/.test(n)) return 'Brown';
-  if (/TRG|Relay contact in 1/.test(n)) return 'Blue';
+  if (/Trigger in 2/.test(n)) return 'Brown';
+  if (/TRG|Trigger in 1/.test(n)) return 'Blue';
   if (/NO\b|NC\b/.test(n) && !/COM/.test(n)) return 'White';
   if (/−|0V/.test(n)) return 'Black';
   return 'Red';

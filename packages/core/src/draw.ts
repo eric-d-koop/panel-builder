@@ -1,6 +1,6 @@
 import type { Project, TermMap, Endpoint } from './schema';
 import { panelGeo } from './panel';
-import { PW, RC, PLUG, OUT_W, OUT_H, EP_W, HUB_W, HUB_H, DOOR_T, epLeft, epH, hubName, hubIds, hasRail, epType, isCord, wireColor, colorHex, terms } from './model';
+import { PW, RC, PLUG, OUT_W, OUT_H, EP_W, HUB_W, HUB_H, doorRows, epLeft, epH, hubName, hubIds, hasRail, epType, isCord, wireColor, colorHex, terms } from './model';
 import { powerOf, layoutPower } from './power';
 import { routes, polyD, wirePath } from './route';
 
@@ -140,11 +140,12 @@ export function drawEp(P: Project, e: Endpoint, selId?: string | null): string {
   s += `<rect x="${e.x}" y="${e.y}" width="170" height="${h}" rx="3" fill="#ffffff" stroke="${on ? '#f26a1b' : '#2b2f33'}" stroke-width="${on ? 1.4 : .7}"/>`;
   s += `<rect x="${e.x}" y="${e.y}" width="170" height="13" rx="3" fill="${e.type === 'door' ? '#2b2f33' : '#1f6fd1'}"/>`;
   s += `<text x="${e.x + 6}" y="${e.y + 9.3}" font-size="6.4" fill="#fff" font-family="Barlow Condensed" font-weight="600">${esc((e.type === 'door' ? 'DOOR · ' : 'NETWORK · ') + e.name)}</text>`;
-  const rows = e.type === 'door' ? DOOR_T : ['Port'];
-  if (e.type === 'door') for (const ly of [36, 58]) s += `<line x1="${e.x + 8}" y1="${e.y + ly}" x2="${e.x + 166}" y2="${e.y + ly}" stroke="#c9ccd0" stroke-width=".5"/>`;
+  const rows = e.type === 'door' ? doorRows(e) : [{ key: 'port', name: 'Port' }];
+  // dividers between the power pair, the relay pair and the reader
+  if (e.type === 'door') for (const ly of rows.flatMap((r, i) => (r.key === 'd1' || r.key === 'd3' ? [14 + (i + 1) * 11] : []))) s += `<line x1="${e.x + 8}" y1="${e.y + ly}" x2="${e.x + 166}" y2="${e.y + ly}" stroke="#c9ccd0" stroke-width=".5"/>`;
   const L = epLeft(e);
-  rows.forEach((n, i) => {
-    const y = e.y + 14 + (i + .5) * 11, key = e.type === 'door' ? 'd' + i : 'port', lab = P.labels[e.id + ':' + key];
+  rows.forEach(({ key, name: n }, i) => {
+    const y = e.y + 14 + (i + .5) * 11, lab = P.labels[e.id + ':' + key];
     s += `<text x="${L ? e.x + EP_W - 11 : e.x + 11}" text-anchor="${L ? 'end' : 'start'}" y="${y + 2}" font-size="5.2" fill="#15181b" font-family="Barlow" font-weight="600">${esc(n)}</text>`;
     if (lab) s += `<text x="${L ? e.x + 5 : e.x + EP_W - 5}" text-anchor="${L ? 'start' : 'end'}" y="${y + 2}" font-size="4.6" fill="#5b6268" font-family="Barlow" font-style="italic">${esc(lab)}</text>`;
   });

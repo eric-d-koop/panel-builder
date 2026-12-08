@@ -125,3 +125,15 @@ test('a hub cannot be dragged on top of the power supply', async ({ page }) => {
   const overlaps = after.y < pwr.y + pwr.height && after.y + after.height > pwr.y;
   expect(overlaps).toBe(false);
 });
+
+test('door continuous power toggle removes and restores the power terminals', async ({ page }) => {
+  await page.goto('http://localhost:5173');
+  await page.locator('[data-ep="door1"] rect').first().dispatchEvent('pointerdown', { bubbles: true });
+  await page.locator('svg.paper').dispatchEvent('pointerup', { bubbles: true });
+  await page.getByRole('button', { name: 'No', exact: true }).click();
+  await expect(page.locator('[data-t="door1:d0"]')).toHaveCount(0);
+  await expect(page.locator('[data-ep="door1"]')).not.toContainText('Power +');
+  await expect(page.getByText('19 wires')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('21 wires')).toBeVisible();
+});

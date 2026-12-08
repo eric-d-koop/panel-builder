@@ -671,14 +671,14 @@
    },
    {
     "key": "d2",
-    "name": "Relay contact in 1",
+    "name": "Trigger in 1 (+24V)",
     "group": "relay_contact",
     "x": 4,
     "y": 41.5
    },
    {
     "key": "d3",
-    "name": "Relay contact in 2",
+    "name": "Trigger in 2",
     "group": "relay_contact",
     "x": 4,
     "y": 52.5

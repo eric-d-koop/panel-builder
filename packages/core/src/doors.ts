@@ -59,3 +59,16 @@ export function removeEndpoint(P: Project, id: string) {
   P.wires = P.wires.filter((w) => !hit(w.a) && !hit(w.b));
   for (const k of Object.keys(P.labels)) if (hit(k)) delete P.labels[k];
 }
+
+/** Switch a door's continuous power on or off. Off removes Power + / Power − along with their wires and labels. */
+export function setContinuousPower(P: Project, id: string, on: boolean) {
+  const e = P.eps.find((x) => x.id === id && x.type === 'door'); if (!e) return;
+  if (on) delete e.continuous;
+  else {
+    e.continuous = false;
+    const gone = [`${id}:d0`, `${id}:d1`];
+    P.wires = P.wires.filter((w) => !gone.includes(w.a) && !gone.includes(w.b));
+    for (const k of gone) delete P.labels[k];
+  }
+  alignEps(P);
+}

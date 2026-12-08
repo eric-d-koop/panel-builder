@@ -63,7 +63,7 @@ describe('wizard', () => {
     const hits = doorWires.filter((w) => R[w.id].slice(1).some((q, i) => cord.slice(1).some((r, j) => crosses(R[w.id][i], q, cord[j], r))));
     expect(hits.map((w) => w.id)).toEqual([]);
   });
-  it.each(cases)('%s inch, %i door(s): relay contact 1 is blue, contact 2 brown, Power − black', (size, doors) => {
+  it.each(cases)('%s inch, %i door(s): trigger 1 is blue, trigger 2 brown, Power − black', (size, doors) => {
     const p = wizardProject({ size, doors });
     for (let i = 1; i <= doors; i++) {
       expect(p.wires.find((w) => w.a === `door${i}:d2`)!.color).toBe('Blue');

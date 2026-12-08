@@ -1,10 +1,10 @@
 import type { Project, Wire } from './schema';
 import { panelGeo, type PanelSize } from './panel';
 import { setBridge, layoutPower, type PowerConfig } from './power';
-import { alignEps, autoColor, COL_L } from './model';
+import { alignEps, autoColor, epH, COL_L } from './model';
 import { emptyProject } from './doors';
 
-export interface WizardInput { size: PanelSize; doors: number; names?: string[] }
+export interface WizardInput { size: PanelSize; doors: number; names?: string[]; /** per door; default true */ continuous?: boolean[] }
 
 /** UPS kit with one fuse, 0 V and trigger terminal per door; all fuses jumpered together, all negatives jumpered together. */
 export function wizardPower(doors: number): PowerConfig {
@@ -21,19 +21,21 @@ export function wizardPower(doors: number): PowerConfig {
 }
 
 /** A complete, wired panel following the reference project's pattern for each door. Everything stays editable. */
-export function wizardProject({ size, doors, names = [] }: WizardInput): Project {
+export function wizardProject({ size, doors, names = [], continuous = [] }: WizardInput): Project {
   const geo = panelGeo({ size });
   if (!Number.isInteger(doors) || doors < 1 || doors > geo.maxDoors) throw new Error(`A ${size} inch panel takes 1 to ${geo.maxDoors} doors`);
   const P = emptyProject(size);
   P.power = wizardPower(doors);
   // door boxes sit centred beside the power assembly, and never below the wire duct, so each wire runs straight in
-  const BOX = 69, step = BOX + 23, stack = doors * BOX + (doors - 1) * (step - BOX);
+  const GAP = 23, heights = Array.from({ length: doors }, (_, i) => epH({ id: '', type: 'door', name: '', x: 0, y: 0, continuous: continuous[i] !== false }));
+  const stack = heights.reduce((m, h) => m + h, 0) + (doors - 1) * GAP;
   const middle = P.pos.pwr + layoutPower(P.power).length / 2;
-  const doorTop = Math.round(Math.min(middle - stack / 2, geo.ductBottom - 8 - stack));
+  let doorY = Math.round(Math.min(middle - stack / 2, geo.ductBottom - 8 - stack));
   P.eps.push({ id: 'net1', type: 'net', name: 'Network switch', x: COL_L, y: 142 });
   for (let i = 1; i <= doors; i++) {
     P.pos['hub' + i] = 105 + (i - 1) * 151;
-    P.eps.push({ id: 'door' + i, type: 'door', hub: 'hub' + i, name: names[i - 1]?.trim() || 'Door ' + i, x: COL_L, y: doorTop + (i - 1) * step });
+    P.eps.push({ id: 'door' + i, type: 'door', hub: 'hub' + i, name: names[i - 1]?.trim() || 'Door ' + i, x: COL_L, y: doorY, ...(continuous[i - 1] === false ? { continuous: false } : {}) });
+    doorY += heights[i - 1] + GAP;
   }
   alignEps(P);
 
@@ -43,7 +45,8 @@ export function wizardProject({ size, doors, names = [] }: WizardInput): Project
     const hub = 'hub' + (i + 1), door = 'door' + (i + 1), fuse = i, neg = doors + i, trg = 2 * doors + i;
     wires.push(
       ['net1:port', `${hub}:p0`], [`${door}:d4`, `${hub}:p1`],
-      [t(fuse, 1), `${door}:d0`], [`${door}:d1`, t(neg, 1)], [`${door}:d3`, t(neg, 1)],
+      ...(continuous[i] === false ? [] : [[t(fuse, 1), `${door}:d0`], [`${door}:d1`, t(neg, 1)]] as [string, string][]),
+      [`${door}:d3`, t(neg, 1)],
       [t(fuse, 1), `${hub}:t1`], [t(trg, 0), `${hub}:t0`], [`${door}:d2`, t(trg, 1)],
     );
   }

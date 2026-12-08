@@ -3,6 +3,7 @@ import { computeBom, type BomRow } from './bom';
 import { drawEnclosure, drawHub, drawPower, drawOutlet, drawPanel, esc } from './draw';
 import { RC, HUB_W, hubIds, hasRail } from './model';
 import { panelGeo } from './panel';
+import { hubOfDoor } from './doors';
 import { powerOf, layoutPower, isStrip, FUSE_PART, bridgePart, bridgeRun } from './power';
 
 const RED = '#c0392b';
@@ -45,8 +46,8 @@ export function doorKey(P: Project): { name: string; nos: number[] }[] {
   const noByKey = new Map<string, number>();
   for (const q of layoutPower(powerOf(P)).placed) if (q.no) for (const k of [2 * (q.item.t ?? 0), 2 * (q.item.t ?? 0) + 1]) noByKey.set('pwr:k' + k, q.no);
   return P.eps.filter((e) => e.type === 'door').map((e) => {
-    const nos = new Set<number>();
-    for (const w of P.wires) for (const [mine, other] of [[w.a, w.b], [w.b, w.a]]) if (mine.startsWith(e.id + ':') && noByKey.has(other)) nos.add(noByKey.get(other)!);
+    const nos = new Set<number>(), hub = hubOfDoor(P, e);
+    for (const w of P.wires) for (const [mine, other] of [[w.a, w.b], [w.b, w.a]]) if ((mine.startsWith(e.id + ':') || (hub && mine.startsWith(hub + ':'))) && noByKey.has(other)) nos.add(noByKey.get(other)!);
     return { name: e.name, nos: [...nos].sort((a, b) => a - b) };
   }).filter((d) => d.nos.length);
 }

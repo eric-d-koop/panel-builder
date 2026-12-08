@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   drawPanel, terms, wireColor, colorHex, isCord, isNet, autoColor, alignEps, computeBom, bomCsv, validate, DEFAULT_DOOR_AMPS,
-  MANUAL, panelGeo, railSlot, HUB_H, addDoor, removeEndpoint, hubOfDoor, hubIds, hubName, powerLength, powerOf, layoutPower, orphanedByPower, powerTerminals, type PowerConfig, type PowerItem, EP_W, OUT_W, epH, epLeft, COL_R, wirePath, type Project, type Endpoint,
+  MANUAL, panelGeo, railSlot, setContinuousPower, HUB_H, addDoor, removeEndpoint, hubOfDoor, hubIds, hubName, powerLength, powerOf, layoutPower, orphanedByPower, powerTerminals, type PowerConfig, type PowerItem, EP_W, OUT_W, epH, epLeft, COL_R, wirePath, type Project, type Endpoint,
 } from '@panel/core';
 import { persist, clone } from './store';
 import type { Api } from './api';
@@ -223,6 +223,9 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
               <h2>{selEp.type === 'door' ? 'Door' : selEp.type === 'outlet' ? 'Outlet' : 'Network endpoint'}</h2>
               <label htmlFor="en">{selEp.type === 'door' ? 'Door name' : selEp.type === 'outlet' ? 'Outlet name' : 'Switch and port'}</label>
               <input id="en" value={selEp.name} autoComplete="off" onChange={(e) => mutate((p) => { p.eps.find((x) => x.id === selEp.id)!.name = e.target.value; }, false)} />
+              {selEp.type === 'door' && (<><label>Needs continuous power</label>
+                <div className="choices">{([['Yes', true], ['No', false]] as const).map(([text, on]) => <button type="button" key={text} aria-pressed={(selEp.continuous !== false) === on} onClick={() => { if ((selEp.continuous !== false) !== on) mutate((p) => setContinuousPower(p, selEp.id, on)); }}>{text}</button>)}</div>
+                <p className="note">No removes Power + and Power − and their wires. Undo brings them back.</p></>)}
               {selEp.type === 'door' && (<><label htmlFor="ea">Door load (amps)</label>
                 <input id="ea" type="number" min="0" step="0.05" value={selEp.loadAmps ?? DEFAULT_DOOR_AMPS} onChange={(e) => mutate((p) => { p.eps.find((x) => x.id === selEp.id)!.loadAmps = Math.max(0, +e.target.value || 0); }, false)} />
                 <p className="note">Default {DEFAULT_DOOR_AMPS} A. Used for the fuse (2 A), UPS (5 A) and relay (1 A) checks.</p></>)}

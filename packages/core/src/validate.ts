@@ -41,14 +41,25 @@ export function validate(P: Project, T: TermMap = terms(P)): Issue[] {
   for (const [id, ws] of Object.entries(count))
     if (ws.length > 2 && !['outlet', 'net'].includes(epType(P, T[id].dev) ?? '')) // a network switch is not a screw terminal
       out.push({ id: `cap-${id}`, rule: 'terminal-capacity', severity: 'warning', term: id, message: `${ws.length} conductors on ${name(T[id])}; limit is two (twin ferrule).`, hint: 'Add a feed-through terminal or a bridge.' });
-  // over-current. A door draws its load through Power + (d0), fed from a fused output (F1/F2) or the UPS output.
+  // over-current. A door draws its load through Power + (d0), or through the hub relay when it has no continuous power.
   const doors = P.eps.filter((e) => e.type === 'door');
   const other = (w: { a: string; b: string }, id: string) => T[w.a === id ? w.b : w.a];
   const fedBy = (doorId: string) => P.wires.filter((w) => w.a === `${doorId}:d0` || w.b === `${doorId}:d0`).map((w) => other(w, `${doorId}:d0`)).filter(Boolean);
   const perFuse: Record<string, { amps: number; names: string[] }> = {};
   let total = 0;
+  const partners = (ref: string) => P.wires.filter((w) => w.a === ref || w.b === ref).map((w) => other(w, ref)).filter(Boolean);
+  /** Without continuous power the lock draws through trigger in 1: trigger block -> hub relay -> its COM feed. */
+  const viaRelay = (doorId: string) => partners(`${doorId}:d2`).flatMap((t) => {
+    // the other screw of the same strip block is the same potential
+    const twin = t.dev === 'pwr' && /^k\d+$/.test(t.key) ? `pwr:k${+t.key.slice(1) ^ 1}` : null;
+    const relays = (twin ? partners(twin) : [t]).filter((h) => RELAY_GROUPS.includes(hubGroup(h) ?? ''));
+    return relays.map((r) => ({ relay: r, feeds: partners(r.id.replace(/t(\d+)$/, (_, n) => 't' + (Math.floor(+n / 3) * 3 + 1))) }));
+  });
   for (const e of doors) {
-    const src = fedBy(e.id); if (!src.length) continue;
+    const relayPath = e.continuous === false ? viaRelay(e.id) : [];
+    if (doorAmps(e) > RELAY_AMPS + 1e-9) for (const { relay } of relayPath)
+      out.push({ id: `relay-${e.id}`, rule: 'relay-overload', severity: 'warning', term: relay.id, message: `${e.name} draws ${doorAmps(e)} A through ${relay.devName} · ${relay.name}, rated ${RELAY_AMPS} A.`, hint: 'Give the door continuous power and use the hub contact only as the trigger, or add an external relay.' });
+    const src = e.continuous === false ? relayPath.flatMap((r) => r.feeds) : fedBy(e.id); if (!src.length) continue;
     total += doorAmps(e);
     for (const t of src) { const g = fuseName(t); if (g) { const x = (perFuse[g] ??= { amps: 0, names: [] }); x.amps += doorAmps(e); x.names.push(e.name); } }
   }
