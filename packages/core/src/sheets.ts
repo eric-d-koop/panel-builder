@@ -1,6 +1,6 @@
 import type { Project } from './schema';
 import { computeBom, type BomRow } from './bom';
-import { drawEnclosure, drawHub, drawPower, drawOutlet, drawPanel, esc } from './draw';
+import { drawEnclosure, drawHub, drawPower, drawOutlet, drawPanel, outletNote, esc } from './draw';
 import { RC, HUB_W, hubIds, hasRail } from './model';
 import { panelGeo } from './panel';
 import { hubOfDoor } from './doors';
@@ -16,7 +16,7 @@ export interface Sheet { file: string; scale: number; vb: [number, number, numbe
 
 export function layoutSvg(P: Project, bom: BomRow[]): string {
   const p = P.pos.pwr, hx = RC + HUB_W / 2, geo = panelGeo(P);
-  let s = drawEnclosure(hasRail(P), geo) + hubIds(P).map((h) => drawHub(P, h)).join('') + drawPower(P) + P.eps.filter((e) => e.type === 'outlet').map((e) => drawOutlet(e)).join('');
+  let s = outletNote(P) + drawEnclosure(hasRail(P), geo) + hubIds(P).map((h) => drawHub(P, h)).join('') + drawPower(P) + P.eps.filter((e) => e.type === 'outlet').map((e) => drawOutlet(e)).join('');
   const { placed } = layoutPower(powerOf(P)), strip = placed.filter((q) => isStrip(q.part.kind));
   const pts: [string | number, number, number, 'L' | 'R'][] = [
     [numFor(bom, geo.bom.enclosure[0]), 2, 260, 'L'], [numFor(bom, 'G3X3WH6'), 350, Math.round(geo.h * 0.581), 'R'], [numFor(bom, 'C3WH6'), 350, 40, 'R'],
@@ -150,7 +150,7 @@ export function tableSvg(bom: BomRow[], x0: number, y0: number, W: number): { sv
     tb += `<text x="${x0 + cols[1] + 5}" y="${y + 10.8}" font-size="7.6" fill="#15181b">${r.qty}</text><text x="${x0 + cols[2] + 5}" y="${y + 10.8}" font-size="7.2" fill="#15181b">${esc(r.manufacturer)}</text>`;
     tb += `<text x="${x0 + cols[3] + 5}" y="${y + 10.8}" font-size="7.8" font-weight="700" fill="#15181b">${esc(r.pn)}</text><text x="${x0 + cols[4] + 5}" y="${y + 10.8}" font-size="6.8" fill="#15181b">${esc(r.desc)}</text>`;
   });
-  tb += `<text x="${x0 + 10}" y="${hy + (bom.length + 1) * rh + 17}" font-size="6.6" fill="#5b6268">Duplex receptacles by others. Field cable, hookup wire and ferrules not listed.</text>`;
+  tb += `<text x="${x0 + 10}" y="${hy + (bom.length + 1) * rh + 17}" font-size="6.6" fill="#5b6268">Duplex receptacles by others, recommended to be on generator power. Field cable, hookup wire and ferrules not listed.</text>`;
   return { svg: tb, h };
 }
 

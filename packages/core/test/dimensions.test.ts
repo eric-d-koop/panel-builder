@@ -1,6 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { inches, spread, dimensionSheet, buildSheets, wizardProject, emptyProject, deviceBlock, layoutPower } from '../src/index';
 
+describe('outlet note', () => {
+  it('appears on the wiring, layout and BOM sheets', () => {
+    const [wiring, layout, , bom] = buildSheets(wizardProject({ size: '28', doors: 1 }), '2026-01-01');
+    for (const s of [wiring, layout]) expect(s.inner).toContain('Outlets are recommended to be on generator power');
+    expect(bom.inner).toContain('recommended to be on generator power');
+  });
+});
+
 describe('dimensions sheet', () => {
   it('formats millimetres as fractional inches to 1/16', () => {
     expect([inches(0), inches(25.4), inches(955), inches(8), inches(362), inches(1067), inches(174.9)]).toEqual(['0"', '1"', '37 5/8"', '5/16"', '14 1/4"', '42"', '6 7/8"']);

@@ -152,11 +152,16 @@ export function drawEp(P: Project, e: Endpoint, selId?: string | null): string {
   return s + '</g>';
 }
 
+export const OUTLET_NOTE = 'Outlets are recommended to be on generator power';
+/** Printed just below the enclosure, under the receptacles. */
+export const outletNote = (P: Project) => (P.eps.some((e) => e.type === 'outlet')
+  ? `<text x="${PW / 2}" y="${panelGeo(P).h + 14}" font-size="9.5" font-weight="700" fill="#15181b" text-anchor="middle" font-family="Barlow">${OUTLET_NOTE}</text>` : '');
+
 export interface PanelOpts { sel?: { type: string; id: string } | null; pending?: string | null; interactive?: boolean }
 /** Full wiring view. Pass interactive=false for exports (no hover titles, no pending line). */
 export function drawPanel(P: Project, o: PanelOpts = {}): string {
   const T = terms(P), sel = o.sel ?? null;
-  let s = drawEnclosure(hasRail(P), panelGeo(P)) + hubIds(P).map((h) => drawHub(P, h)).join('') + drawPower(P) + P.eps.map((e) => drawEp(P, e, sel?.type === 'ep' ? sel.id : null)).join('');
+  let s = outletNote(P) + drawEnclosure(hasRail(P), panelGeo(P)) + hubIds(P).map((h) => drawHub(P, h)).join('') + drawPower(P) + P.eps.map((e) => drawEp(P, e, sel?.type === 'ep' ? sel.id : null)).join('');
   const used = new Set<string>(), R = P.tidy !== false ? routes(P, T) : null;
   let plugs = '';
   for (const w of P.wires) {
