@@ -40,4 +40,7 @@ test('server projects: autosave, reload, named revision, restore, stale tab is r
   page.once('dialog', (d) => d.accept('Second site'));
   await page.getByRole('button', { name: 'New project' }).click();
   await expect(page.getByText('0 wires')).toBeVisible();
+  await expect(page.locator('[data-dev]')).toHaveCount(0);
+  await expect(page.locator('[data-ep^="out"]')).toHaveCount(2);
+  await expect(page.locator('[data-ep]')).toHaveCount(2);
 });

@@ -1,7 +1,7 @@
 import type { Project } from './schema';
 import { computeBom, type BomRow } from './bom';
 import { drawEnclosure, drawHub, drawPower, drawOutlet, drawPanel, esc } from './draw';
-import { RC, VB, HUB_W, hubIds } from './model';
+import { RC, VB, HUB_W, hubIds, hasRail } from './model';
 import { powerOf, layoutPower, isStrip, FUSE_PART, BRIDGE_PARTS } from './power';
 
 const RED = '#c0392b';
@@ -13,11 +13,11 @@ export interface Sheet { file: string; scale: number; vb: [number, number, numbe
 
 export function layoutSvg(P: Project, bom: BomRow[]): string {
   const p = P.pos.pwr, hx = RC + HUB_W / 2;
-  let s = drawEnclosure() + hubIds(P).map((h) => drawHub(P, h)).join('') + drawPower(P) + P.eps.filter((e) => e.type === 'outlet').map((e) => drawOutlet(e)).join('');
+  let s = drawEnclosure(hasRail(P)) + hubIds(P).map((h) => drawHub(P, h)).join('') + drawPower(P) + P.eps.filter((e) => e.type === 'outlet').map((e) => drawOutlet(e)).join('');
   const { placed } = layoutPower(powerOf(P)), strip = placed.filter((q) => isStrip(q.part.kind));
   const pts: [string | number, number, number, 'L' | 'R'][] = [
     [numFor(bom, 'EN4280'), 2, 260, 'L'], [numFor(bom, 'G3X3WH6'), 350, 620, 'R'], [numFor(bom, 'C3WH6'), 350, 40, 'R'],
-    [numFor(bom, '0801733'), RC + 17, 1000, 'R'], 
+    ...(hasRail(P) ? [[numFor(bom, '0801733'), RC + 17, 1000, 'R'] as [string | number, number, number, 'R']] : []), 
     ...hubIds(P).map((h): [string | number, number, number, 'R'] => [numFor(bom, 'UA-Hub-Door'), hx, P.pos[h] + 40, 'R']),
     ...placed.flatMap((q): [string | number, number, number, 'L' | 'R'][] =>
       q.part.kind === 'ups' ? [[numFor(bom, q.part.pn), 253, p + q.start + 33.6, 'R']]

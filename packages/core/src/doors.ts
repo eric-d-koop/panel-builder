@@ -2,7 +2,7 @@ import type { Project, Endpoint } from './schema';
 import { RAIL, HUB_H, COL_R, hubIds, powerLength, epH, epLeft, alignEps, VB } from './model';
 import { emptyPower } from './power';
 
-/** A new panel: enclosure, ducts and rail only, plus the two by-others receptacles at the bottom. */
+/** A new panel: enclosure and wire duct, plus the two by-others receptacles at the bottom. */
 export const emptyProject = (): Project => ({
   v: 1, pos: { pwr: 733.5 }, labels: {}, wires: [], n: 1, tidy: true, power: emptyPower(),
   eps: [

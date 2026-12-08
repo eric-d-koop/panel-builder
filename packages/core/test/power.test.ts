@@ -14,7 +14,7 @@ describe('configurable power assembly', () => {
   it('an empty assembly has no terminals and no power BOM lines', () => {
     expect(powerTerminals(emptyPower())).toEqual([]);
     const p = P(emptyPower()); p.wires = [];
-    expect(computeBom(p).map((r) => r.pn)).toEqual(['EN4280', '364450-04', 'EN4260', 'G3X3WH6', 'C3WH6', '0801733', 'UA-Hub-Door']);
+    expect(computeBom(p).map((r) => r.pn)).toEqual(['EN4280', '364450-04', 'EN4260', 'G3X3WH6', 'C3WH6', '0801733', 'UA-Hub-Door']); // hubs keep the rail
     for (const s of buildSheets(p, '2026-01-01')) expect(s.inner).not.toMatch(/NaN|undefined/);
   });
   it('BOM follows the parts: quantities, fuses and jumpers', () => {

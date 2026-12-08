@@ -9,7 +9,8 @@ describe('empty panel and door/hub pairing', () => {
     const p = emptyProject();
     expect(hubIds(p)).toEqual([]); expect(p.wires).toEqual([]);
     expect(Object.keys(terms(p)).filter((k) => !k.startsWith('out'))).toEqual([]);
-    expect(computeBom(p).map((r) => r.pn)).toEqual(['EN4280', '364450-04', 'EN4260', 'G3X3WH6', 'C3WH6', '0801733']);
+    expect(computeBom(p).map((r) => r.pn)).toEqual(['EN4280', '364450-04', 'EN4260', 'G3X3WH6', 'C3WH6']); // no DIN rail until something mounts on it
+    const withDoor = emptyProject(); addDoor(withDoor); expect(computeBom(withDoor).map((r) => r.pn)).toContain('0801733');
     expect(validate(p)).toEqual([]);
     for (const s of buildSheets(p, '2026-01-01')) expect(s.inner).not.toMatch(/NaN|undefined/);
   });

@@ -16,6 +16,8 @@ export const VB = { x: -230, y: -20, w: 850, h: 1110 };
 export const PLUG = 24, OUT_W = 114, OUT_H = 12, EP_W = 170, COL_GAP = 8;
 export const HUB_W = 174.9, HUB_H = 126;
 export const powerLength = (P: Project) => layoutPower(powerOf(P)).length;
+/** The DIN rail is shown (and ordered) only once something mounts on it. */
+export const hasRail = (P: Project) => hubIds(P).length > 0 || powerLength(P) > 0;
 export const COL_L = -EP_W - 30, COL_R = PW + 30;
 export const isHub = (dev: string) => /^hub\d+$/.test(dev);
 /** Door Hubs on this panel, in number order. */
