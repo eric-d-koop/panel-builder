@@ -1,22 +1,31 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { ProjectSchema, wizardProject, standardPower, validate, computeBom, terms, routes, wiresOverForeignTerminals, buildSheets, doorKey, hubIds, addDoor, panelGeo, layoutPower, emptyProject, epH, autoColor, HUB_H, type PanelSize } from '../src/index';
+import { ProjectSchema, wizardProject, validate, computeBom, terms, routes, wiresOverForeignTerminals, buildSheets, doorKey, hubIds, addDoor, panelGeo, layoutPower, emptyProject, powerTerminals, powerOf, epH, autoColor, HUB_H, type PanelSize } from '../src/index';
 
 const ref = () => ProjectSchema.parse(JSON.parse(readFileSync('data/reference-project.json', 'utf8')));
 const pairs = (w: { a: string; b: string }[]) => w.map((x) => [x.a, x.b].sort().join(' ~ ')).sort();
 const cases: [PanelSize, number][] = [['28', 1], ['28', 2], ['42', 1], ['42', 2], ['42', 3], ['42', 4]];
 
 describe('wizard', () => {
-  it('2 doors reproduces the reference project wiring and parts', () => {
+  it('2 doors follows the reference pattern, with a separate fuse for each power need', () => {
     const p = wizardProject({ size: '42', doors: 2 });
-    // identical to the reference, except the cord uses the right-hand outlet
-    expect(pairs(p.wires)).toEqual(pairs(ref().wires.map((w) => (w.b === 'out1:r0' ? { ...w, b: 'out2:r0' } : w))));
-    expect(computeBom(p).map((r) => [r.pn, r.qty])).toEqual(computeBom(ref()).map((r) => [r.pn, r.qty]));
-    expect(p.power!.items.map((i) => [i.part, i.t])).toEqual(standardPower().items.map((i) => [i.part, i.t]));
+    const named = (q: typeof p) => {
+      const group = new Map(powerTerminals(powerOf(q)).map((x) => ['pwr:' + x.key, x.group.replace(/_\d+$/, '').replace(/^F\d[PT]?$/, 'F')]));
+      return q.wires.map((w) => [w.a, w.b].map((r) => (r.startsWith('pwr:k') ? group.get(r)! : r.replace('out2:', 'out1:'))).sort().join(' ~ ')).sort();
+    };
+    const want = named(ref()), got = named(p);
+    // same connections as the reference; only which fuse each one lands on differs
+    expect(got).toEqual(want);
+    expect(p.power!.items.filter((i) => i.part === 'fuse').map((i) => i.label)).toEqual(['F1P', 'F1T', 'F2P', 'F2T']);
+    const group = new Map(powerTerminals(p.power!).map((x) => ['pwr:' + x.key, x.group]));
+    const to = (r: string) => { const w = p.wires.find((x) => x.a === r || x.b === r)!; return group.get(w.a === r ? w.b : w.a); };
+    expect([to('door1:d0'), to('hub1:t1'), to('door2:d0'), to('hub2:t1')]).toEqual(['F1P', 'F1T', 'F2P', 'F2T']);
+    const q = (pn: string) => computeBom(p).find((r) => r.pn === pn)?.qty ?? 0;
+    expect([q('3046032'), q('0477002.MXP'), q('3045143'), q('3045101'), q('3030255'), q('3032237')]).toEqual([4, 4, 2, 2, 1, 1]);
   });
   it.each(cases)('%s inch, %i door(s): complete, clean, on the rail, nothing crossing a terminal', (size, doors) => {
     const p = ProjectSchema.parse(wizardProject({ size, doors })), T = terms(p), geo = panelGeo(p);
-    expect(p.wires).toHaveLength(doors * 8 + 5);
+    expect(p.wires).toHaveLength(doors * 8 + 5 + (doors > 2 ? 1 : 0)); // 5+ fuses need a second feed
     for (const w of p.wires) { expect(T[w.a], w.a).toBeDefined(); expect(T[w.b], w.b).toBeDefined(); }
     expect(validate(p)).toEqual([]);
     // door boxes: inside the duct's height, and centred beside the power assembly when there is room
@@ -30,13 +39,17 @@ describe('wizard', () => {
     expect(p.pos.pwr + layoutPower(p.power!).length).toBeLessThanOrEqual(geo.ductBottom);
     expect(wiresOverForeignTerminals(p, T, routes(p, T))).toEqual([]);
     for (const s of buildSheets(p, '2026-01-01')) expect(s.inner).not.toMatch(/NaN|undefined|>\?</);
-    expect(doorKey(p).map((d) => d.nos)).toEqual(Array.from({ length: doors }, (_, i) => [i + 1, doors + i + 1, 2 * doors + i + 1]));
+    expect(doorKey(p).map((d) => d.nos)).toEqual(Array.from({ length: doors }, (_, i) => [2 * i + 1, 2 * i + 2, 2 * doors + i + 1, 3 * doors + i + 1]));
   });
-  it.each([[1, null, null], [2, '3030336', '3032237'], [3, '3030242', '3032240'], [4, '3030255', '3032279']] as const)('%i door(s): all fuses and all negatives jumpered with the right part', (doors, red, gray) => {
-    const bom = computeBom(wizardProject({ size: '42', doors }));
-    const bridges = bom.filter((r) => r.desc.startsWith('FBS'));
-    expect(bridges.map((r) => r.pn)).toEqual(red ? [red, gray] : []);
-    expect(bom.find((r) => r.pn === '0477002.MXP')!.qty).toBe(doors);
+  it.each([[1, ['3030336'], null], [2, ['3030255'], '3032237'], [3, ['3030255', '3030336'], '3032240'], [4, ['3030255', '3030255'], '3032279']] as const)('%i door(s): all fuses and negatives jumpered, one 2 A fuse per power need', (doors, red, gray) => {
+    const p = wizardProject({ size: '42', doors }), bom = computeBom(p);
+    expect(p.power!.bridges.filter((b) => b.part === 'red').length).toBe(red.length);
+    for (const pn of new Set(red)) expect(bom.find((r) => r.pn === pn)!.qty).toBe(red.filter((x) => x === pn).length);
+    if (gray) expect(bom.find((r) => r.pn === gray)!.qty).toBe(1);
+    expect(bom.find((r) => r.pn === '0477002.MXP')!.qty).toBe(doors * 2);
+    // every jumpered group has a feed
+    const fed = new Set(p.wires.filter((w) => /^pwr:s[01]$/.test(w.a)).map((w) => w.b));
+    expect(fed.size).toBe(red.length);
   });
   it.each(cases)('%s inch, %i door(s): trigger wires are blue, none are white', (size, doors) => {
     const p = wizardProject({ size, doors });

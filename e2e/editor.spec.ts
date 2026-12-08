@@ -140,8 +140,8 @@ test('door continuous power toggle removes and restores the power terminals', as
   await page.locator('[data-ep="door1"] rect').first().dispatchEvent('pointerdown', { bubbles: true });
   await page.locator('svg.paper').dispatchEvent('pointerup', { bubbles: true });
   const strip = page.locator('[data-t^="pwr:k"]');
-  await expect(strip).toHaveCount(12);
+  await expect(strip).toHaveCount(12); // the saved reference strip, until an option changes
   await page.getByRole('group', { name: 'Trigger needs power' }).getByRole('button', { name: 'No' }).click();
-  await expect(strip).toHaveCount(10); // one TRG terminal fewer
+  await expect(strip).toHaveCount(12); // re-wired: 3 fuses (F1P, F2P, F2T), 2 x 0V, 1 x TRG
   await expect(page.locator('[data-ep="door1"]')).not.toContainText('+24V');
 });

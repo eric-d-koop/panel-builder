@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ProjectSchema, wizardProject, setDoorOptions, standardPower, layoutPower, computeBom, terms, validate, doorKey, routes, wiresOverForeignTerminals, buildSheets, epH, panelGeo, type Project } from '../src/index';
+import { ProjectSchema, wizardProject, setDoorOptions, layoutPower, computeBom, terms, validate, doorKey, routes, wiresOverForeignTerminals, buildSheets, epH, panelGeo, type Project } from '../src/index';
 
 const door = (p: Project, n: number) => p.eps.find((e) => e.id === 'door' + n)!;
 const rules = (p: Project) => validate(p).map((i) => i.rule);
@@ -14,7 +14,7 @@ describe('door continuous power toggle', () => {
     expect(p.wires.some((w) => /door1:d[01]$/.test(w.a) || /door1:d[01]$/.test(w.b))).toBe(false);
     expect(epH(door(p, 1))).toBe(tall - 22);
     expect(terms(p)['door2:d0']).toBeDefined();
-    expect(doorKey(p).map((d) => d.nos)).toEqual([[1, 3, 5], [2, 4, 6]]); // the fuse still feeds this door's lock relay
+    expect(doorKey(p).map((d) => d.nos)).toEqual([[1, 4, 6], [2, 3, 5, 7]]); // door 1 keeps only its trigger fuse
     expect(validate(p)).toEqual([]);
     expect(ProjectSchema.parse(JSON.parse(JSON.stringify(p))).eps.find((e) => e.id === 'door1')!.continuous).toBe(false);
   });
@@ -51,7 +51,7 @@ const pairs = (p: Project) => p.wires.map((w) => [w.a, w.b].sort().join(' ~ ')).
 
 describe('trigger needs power', () => {
   it.each([
-    [true, true, [2, 2, 2]], [true, false, [2, 2, 1]], [false, true, [2, 2, 2]], [false, false, [1, 1, 1]],
+    [true, true, [4, 2, 2]], [true, false, [3, 2, 1]], [false, true, [3, 2, 2]], [false, false, [2, 1, 1]],
   ] as const)('door 1 continuous=%s trigger=%s sizes the strip', (continuous, triggerPower, want) => {
     const p = wizardProject({ size: '42', doors: 2, continuous: [continuous, true], triggerPower: [triggerPower, true] });
     expect(strip(p)).toEqual(want);
@@ -79,8 +79,8 @@ describe('trigger needs power', () => {
     const built = wizardProject({ size: '42', doors: 2, triggerPower: [false, true] });
     expect(strip(p)).toEqual(strip(built)); expect(pairs(p)).toEqual(pairs(built));
     setDoorOptions(p, 'door1', { triggerPower: true });
-    expect(pairs(p)).toEqual(original); expect(strip(p)).toEqual([2, 2, 2]);
-    expect(layoutPower(p.power!).length).toBeCloseTo(layoutPower(standardPower()).length, 3);
+    expect(pairs(p)).toEqual(original); expect(strip(p)).toEqual([4, 2, 2]);
+    expect(layoutPower(p.power!).length).toBeCloseTo(layoutPower(wizardProject({ size: '42', doors: 2 }).power!).length, 3);
   });
   it('reports hand-made wires it has to remove, and keeps chosen colours', () => {
     const p = wizardProject({ size: '42', doors: 2 });

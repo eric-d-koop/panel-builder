@@ -12,7 +12,8 @@ const END_HARDWARE = ['cover', 'bracket'];
 
 /**
  * Standard power and lock wiring for the given doors, sizing the terminal strip to what they need:
- *  - a fused output and a 0 V terminal for each door with continuous power or a powered trigger
+ *  - its own fused output (same 2 A fuse) for each power need: F1P = door 1 continuous power, F1T = its trigger
+ *  - a 0 V terminal for each door with continuous power or a powered trigger
  *  - a TRG terminal for each powered trigger
  *  - a dry trigger goes straight to the hub's LOCK dry NO / COM
  * Without the UPS on the rail only the dry-trigger wiring can be made. Network, reader, battery and AC wiring
@@ -24,6 +25,10 @@ export function wireDoors(P: Project, doorIds: string[]): Wire[] {
   const cfg = powerOf(P), hasUps = cfg.items.some((i) => i.part === 'ups');
   const supply = hasUps ? doors.filter((d) => needsContinuous(d) || needsTriggerPower(d)) : [];
   const powered = hasUps ? doors.filter(needsTriggerPower) : [];
+  const fuses = hasUps ? doors.flatMap((d) => {
+    const n = hubOfDoor(P, d)!.slice(3);
+    return [...(needsContinuous(d) ? [{ door: d.id, use: 'P', label: `F${n}P` }] : []), ...(needsTriggerPower(d) ? [{ door: d.id, use: 'T', label: `F${n}T` }] : [])];
+  }) : [];
 
   // wires this function owns
   const doorRef = new Set(doors.flatMap((d) => ['d0', 'd1', 'd2', 'd3'].map((k) => `${d.id}:${k}`)));
@@ -48,7 +53,7 @@ export function wireDoors(P: Project, doorIds: string[]): Wire[] {
     let t = Math.max(-1, ...kept.map((i) => i.t ?? -1)) + 1, n = 0;
     const used = new Set(kept.map((i) => i.id));
     const make = (part: string, count: number) => Array.from({ length: count }, (): PowerItem => { while (used.has('c' + n)) n++; const id = 'c' + n++; return { id, part, t: t++ }; });
-    blocks = { fuse: make('fuse', supply.length), bk: make('bk', supply.length), og: make('og', powered.length) };
+    blocks = { fuse: make('fuse', fuses.length).map((b, i) => ({ ...b, label: fuses[i].label })), bk: make('bk', supply.length), og: make('og', powered.length) };
     const added = [...blocks.fuse, ...blocks.bk, ...blocks.og];
     const anyStrip = added.length > 0 || head.some((i) => isStrip(partOf(i).kind));
     const end = tail.filter((i) => i.part !== 'cover');
@@ -70,14 +75,16 @@ export function wireDoors(P: Project, doorIds: string[]): Wire[] {
   for (const d of doors) {
     const hub = hubOfDoor(P, d)!, s = supply.indexOf(d), g = powered.indexOf(d);
     if (s >= 0) {
-      const fuse = screw(blocks.fuse[s], 1), neg = screw(blocks.bk[s], 1);
-      if (needsContinuous(d)) pairs.push([fuse, `${d.id}:d0`], [`${d.id}:d1`, neg]);
-      if (g >= 0) pairs.push([`${d.id}:d3`, neg], [fuse, `${hub}:t1`], [screw(blocks.og[g], 0), `${hub}:t0`], [`${d.id}:d2`, screw(blocks.og[g], 1)]);
+      const fused = (use: string) => screw(blocks.fuse[fuses.findIndex((f) => f.door === d.id && f.use === use)], 1);
+      const neg = screw(blocks.bk[s], 1);
+      if (needsContinuous(d)) pairs.push([fused('P'), `${d.id}:d0`], [`${d.id}:d1`, neg]);
+      if (g >= 0) pairs.push([`${d.id}:d3`, neg], [fused('T'), `${hub}:t1`], [screw(blocks.og[g], 0), `${hub}:t0`], [`${d.id}:d2`, screw(blocks.og[g], 1)]);
     }
     if (!needsTriggerPower(d)) pairs.push([`${d.id}:d2`, `${hub}:t0`], [`${d.id}:d3`, `${hub}:t1`]);
   }
-  // each group of up to four jumpered terminals takes its own UPS output pair
-  for (let i = 0; i < 2 && i * MAX_BRIDGE < supply.length; i++) pairs.push([`pwr:s${i}`, screw(blocks.fuse[i * MAX_BRIDGE], 0)], [`pwr:s${i + 2}`, screw(blocks.bk[i * MAX_BRIDGE], 0)]);
+  // each group of up to four jumpered terminals takes its own UPS output; a third group links on from the one before
+  for (const [list, first] of [[blocks.fuse, 0], [blocks.bk, 2]] as const)
+    for (let i = 0; i * MAX_BRIDGE < list.length; i++) pairs.push([i < 2 ? `pwr:s${first + i}` : screw(list[(i - 1) * MAX_BRIDGE], 0), screw(list[i * MAX_BRIDGE], 0)]);
 
   const T = terms(P);
   for (const [a, b] of pairs) {

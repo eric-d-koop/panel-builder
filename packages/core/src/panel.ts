@@ -11,7 +11,7 @@ const SIZES = {
     bom: { enclosure: ['EN4280', '42 in enclosure, no cover'], ring: ['364450-04', 'Extension ring'], door: ['EN4260', 'Door / cover'] },
   },
   '28': {
-    height: 711, maxDoors: 2, ductSticks: 1, powerY: 430,
+    height: 711, maxDoors: 2, ductSticks: 1, powerY: 420,
     bom: { enclosure: ['EN2800', '28 in enclosure (ships with screw-on cover)'], ring: ['364450-03', 'Extension ring'], door: ['EN2860', 'Hinged door / cover'] },
   },
 } as const;
