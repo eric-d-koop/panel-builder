@@ -9,6 +9,15 @@ describe('extension ring callout', () => {
   });
 });
 
+describe('network box', () => {
+  it('is a generic block: no "Port" label, but still connectable', () => {
+    const p = wizardProject({ size: '42', doors: 1 });
+    const wiring = buildSheets(p, '2026-01-01')[0].inner;
+    expect(wiring).not.toMatch(/>Port</);
+    expect(wiring).toContain('data-t="net1:port"');
+  });
+});
+
 describe('outlet note', () => {
   it('appears on the wiring, layout and BOM sheets', () => {
     const [wiring, layout, , bom] = buildSheets(wizardProject({ size: '28', doors: 1 }), '2026-01-01');

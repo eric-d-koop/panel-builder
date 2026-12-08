@@ -146,7 +146,8 @@ export function drawEp(P: Project, e: Endpoint, selId?: string | null): string {
   const L = epLeft(e);
   rows.forEach(({ key, name: n }, i) => {
     const y = e.y + 14 + (i + .5) * 11, lab = P.labels[e.id + ':' + key];
-    s += `<text x="${L ? e.x + EP_W - 11 : e.x + 11}" text-anchor="${L ? 'end' : 'start'}" y="${y + 2}" font-size="5.2" fill="#15181b" font-family="Barlow" font-weight="600">${esc(n)}</text>`;
+    // a network box is a generic switch: its single connection is not labelled
+    if (e.type !== 'net') s += `<text x="${L ? e.x + EP_W - 11 : e.x + 11}" text-anchor="${L ? 'end' : 'start'}" y="${y + 2}" font-size="5.2" fill="#15181b" font-family="Barlow" font-weight="600">${esc(n)}</text>`;
     if (lab) s += `<text x="${L ? e.x + 5 : e.x + EP_W - 5}" text-anchor="${L ? 'start' : 'end'}" y="${y + 2}" font-size="4.6" fill="#5b6268" font-family="Barlow" font-style="italic">${esc(lab)}</text>`;
   });
   return s + '</g>';
