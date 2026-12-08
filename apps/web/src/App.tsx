@@ -6,7 +6,6 @@ import {
 import { persist, clone } from './store';
 import type { Api } from './api';
 import { exportAll } from './exportPng';
-import { BlockEditor } from './BlockEditor';
 import { PowerPanel } from './PowerPanel';
 
 type Sel = { type: 'term' | 'wire' | 'ep'; id: string } | null;
@@ -18,9 +17,8 @@ export const browserStorage: Storage = { save: async (p) => { persist(p); return
 interface ToolProps { initial: Project; storage: Storage; onChange?: (p: Project) => void; api?: Api }
 
 export function Tool(props: ToolProps) {
-  const [tab, setTab] = useState<'panel' | 'blocks'>('panel');
-  return (<><nav className="tabs" aria-label="Tool"><button aria-pressed={tab === 'panel'} onClick={() => setTab('panel')}>Panel</button><button aria-pressed={tab === 'blocks'} onClick={() => setTab('blocks')}>Block editor</button></nav>
-    <div hidden={tab !== 'panel'}><PanelEditor {...props} /></div>{tab === 'blocks' && <BlockEditor api={props.api} />}</>);
+  // The block editor (BlockEditor.tsx) is deliberately left out of rev 1.
+  return <PanelEditor {...props} />;
 }
 
 function PanelEditor({ initial, storage, onChange }: ToolProps) {
@@ -68,7 +66,6 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (!svgRef.current?.getClientRects().length) return; // panel tab hidden
       if (e.key === 'Escape') { setPending(null); setSel(null); }
       const typing = /INPUT|TEXTAREA/.test((document.activeElement?.tagName) || '');
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); e.shiftKey ? redo() : undo(); }

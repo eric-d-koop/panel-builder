@@ -43,4 +43,15 @@ test('server projects: autosave, reload, named revision, restore, stale tab is r
   await expect(page.locator('[data-dev]')).toHaveCount(0);
   await expect(page.locator('[data-ep^="out"]')).toHaveCount(2);
   await expect(page.locator('[data-ep]')).toHaveCount(2);
+
+  page.once('dialog', (d) => d.accept('Lobby panel'));
+  await page.getByRole('button', { name: 'Rename' }).click();
+  await expect(page.locator('#proj option:checked')).toHaveText('Lobby panel');
+  page.once('dialog', (d) => d.dismiss());
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.locator('#proj option')).toHaveCount(2);
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.locator('#proj option')).toHaveCount(1);
+  await expect(page.getByText('21 wires')).toBeVisible(); // falls back to the remaining project
 });

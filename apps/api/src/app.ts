@@ -95,6 +95,26 @@ export function createApp(db: Db, authenticate: Authenticate = devAuth) {
     });
     return c.json({ id: p.id, revision: 1 }, 201);
   });
+  app.patch('/api/projects/:id', async (c) => {
+    const b = z.object({ name: z.string().trim().min(1).max(120) }).safeParse(await c.req.json()); if (!b.success) return c.json({ error: 'Give the project a name (up to 120 characters)' }, 400);
+    const hit = await db.update(projects).set({ name: b.data.name }).where(and(eq(projects.id, c.req.param('id')), eq(projects.orgId, c.get('org').id))).returning({ id: projects.id });
+    return hit.length ? c.json({ ok: true }) : c.json({ error: 'Not found' }, 404);
+  });
+  /** Permanently removes a project with its revisions and stored exports. */
+  app.delete('/api/projects/:id', async (c) => {
+    const id = c.req.param('id');
+    const found = await db.transaction(async (tx) => {
+      const [p] = await tx.select({ id: projects.id }).from(projects).where(and(eq(projects.id, id), eq(projects.orgId, c.get('org').id)));
+      if (!p) return false;
+      const old = await tx.select({ fileId: exportsTbl.fileId }).from(exportsTbl).where(eq(exportsTbl.projectId, id));
+      await tx.delete(exportsTbl).where(eq(exportsTbl.projectId, id));
+      for (const o of old) await tx.delete(files).where(eq(files.id, o.fileId));
+      await tx.delete(projectRevisions).where(eq(projectRevisions.projectId, id));
+      await tx.delete(projects).where(eq(projects.id, id));
+      return true;
+    });
+    return found ? c.json({ ok: true }) : c.json({ error: 'Not found' }, 404);
+  });
   app.get('/api/projects/:id', async (c) => {
     const p = await loadProject(c.get('org').id, c.req.param('id')); if (!p) return c.json({ error: 'Not found' }, 404);
     return c.json({ id: p.row.id, name: p.row.name, revision: p.revision, data: p.data, pinnedBlocks: p.pinned });

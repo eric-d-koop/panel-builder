@@ -12,7 +12,7 @@ Design, wire and document low-voltage control panels. Geometry in millimetres, S
 | Versioning (`versioning.ts`): diff, orphaned wires, never re-maps | Done; used by API and block editor |
 | Revisions (`revisions.ts` + API): append-only, stale tab gets 409 | Done; API race-tested on real Postgres (PGlite) |
 | Import (`import/`): Phoenix project PDF -> assembly draft; DXF -> block draft with scale recovery | Done, tested on the real Phoenix PDF. Vector-PDF *dimensioned drawings* not done. Vision/raster import: dropped by decision |
-| Block editor: underlay, two-click calibration, terminals by click or pitch row, DXF draft with low-confidence highlight, save as new version with diff (browser-local library) | Done, Playwright-tested |
+| Block editor (`apps/web/src/BlockEditor.tsx`) | Built, then removed from the app for rev 1 (too complex). The code is kept but not shipped or browser-tested |
 | API (`apps/api`, Hono + Drizzle): blocks, versions, projects, revisions, BOM, validate, upgrade preview, zip/PDF export | Done, tested; **auth is a stub** until Clerk keys exist |
 | Not wired yet (needs your accounts): Clerk auth, Neon migration run, the web app talking to the API, PR previews | See SETUP.md |
 

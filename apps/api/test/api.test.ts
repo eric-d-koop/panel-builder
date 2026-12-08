@@ -69,6 +69,21 @@ describe('API on real Postgres (PGlite)', () => {
     expect(list.length).toBeGreaterThanOrEqual(2); expect(list.every((x: any) => x.revision >= 2)).toBe(true);
     const f = await call('GET', `/api/files/${list[0].fileId}`); expect(f.status).toBe(200);
   });
+  it('renames and deletes a project, only within its own organisation', async () => {
+    const pid = (await (await call('POST', '/api/projects', { name: 'Temp', data: ref })).json()).id;
+    await call('POST', `/api/projects/${pid}/revisions`, { baseRevision: 1, data: ref });
+    expect((await call('GET', `/api/projects/${pid}/export.zip`)).status).toBe(200);
+    const fileId = (await (await call('GET', `/api/projects/${pid}/exports`)).json())[0].fileId;
+    expect((await call('PATCH', `/api/projects/${pid}`, { name: 'Renamed' }, 'org_b')).status).toBe(404);
+    expect((await call('DELETE', `/api/projects/${pid}`, undefined, 'org_b')).status).toBe(404);
+    expect((await call('PATCH', `/api/projects/${pid}`, { name: '   ' })).status).toBe(400);
+    expect((await call('PATCH', `/api/projects/${pid}`, { name: 'Renamed' })).status).toBe(200);
+    expect((await (await call('GET', `/api/projects/${pid}`)).json()).name).toBe('Renamed');
+    expect((await call('DELETE', `/api/projects/${pid}`)).status).toBe(200);
+    expect((await call('GET', `/api/projects/${pid}`)).status).toBe(404);
+    expect((await call('GET', `/api/files/${fileId}`)).status).toBe(404);
+    expect((await (await call('GET', '/api/projects')).json()).some((p: any) => p.id === pid)).toBe(false);
+  }, 60000);
   it('isolates organisations', async () => {
     expect((await call('GET', `/api/projects/${id}`, undefined, 'org_b')).status).toBe(404);
     expect(await (await call('GET', '/api/projects', undefined, 'org_b')).json()).toEqual([]);

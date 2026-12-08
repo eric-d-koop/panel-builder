@@ -28,7 +28,7 @@ td{border-bottom:1px solid var(--line);padding:6px 4px;vertical-align:top}tbody 
 @media(max-width:900px){.work{grid-template-columns:1fr;height:auto}.scroll{height:70vh}}
 .issues{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}.issues button{width:100%;text-align:left;height:auto;padding:8px 10px;border-color:#7a5a1b;background:#241d10}.issues small{display:block;color:var(--mute);margin-top:2px}
 .tabs{display:flex;gap:6px;padding:8px 20px 0;border-bottom:1px solid var(--line)}.tabs button{border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom:0}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.work{height:calc(100vh - 140px)}select{min-height:40px;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px}
+.work{height:calc(100vh - 132px)}select{min-height:40px;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.low,tr.low td{background:#3a3010!important;outline:1px solid #f2c80f}.warn{color:#f2c80f}
 td input{min-height:32px;padding:2px 6px}
 .cloudbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 20px;border-bottom:1px solid var(--line)}.cloudbar label{margin:0}.cloudbar select{width:auto;min-width:220px}.spacer{flex:1}

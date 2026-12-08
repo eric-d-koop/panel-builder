@@ -15,6 +15,8 @@ export function createApi(authHeaders: Headers_) {
     projects: () => call<{ id: string; name: string; head: number }[]>('GET', '/api/projects'),
     project: (id: string) => call<{ id: string; name: string; revision: number; data: Project }>('GET', `/api/projects/${id}`),
     create: (name: string, data: Project) => call<{ id: string }>('POST', '/api/projects', { name, data }),
+    rename: (id: string, name: string) => call('PATCH', `/api/projects/${id}`, { name }),
+    remove: (id: string) => call('DELETE', `/api/projects/${id}`),
     save: (id: string, baseRevision: number, data: Project, label?: string) => call<{ revision: number }>('POST', `/api/projects/${id}/revisions`, { baseRevision, data, label }),
     history: (id: string) => call<{ revision: number; label: string | null; at: string }[]>('GET', `/api/projects/${id}/revisions`),
     revision: (id: string, n: number) => call<{ data: Project }>('GET', `/api/projects/${id}/revisions/${n}`),

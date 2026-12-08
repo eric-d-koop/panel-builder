@@ -63,6 +63,18 @@ export function Cloud({ api, account }: { api: Api; account?: React.ReactNode })
         <label htmlFor="proj">Project</label>
         <select id="proj" value={open.id} onChange={(e) => guard(() => load(e.target.value))()}>{list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
         <button onClick={guard(async () => { const name = prompt('Name for the new project'); if (!name?.trim()) return; const { id } = await api.create(name.trim(), emptyProject()); setList(await api.projects()); await load(id); })}>New project</button>
+        <button onClick={guard(async () => {
+          const name = prompt('New name for this project', open.name)?.trim(); if (!name || name === open.name) return;
+          await api.rename(open.id, name);
+          setList(await api.projects()); setOpen((o) => o && { ...o, name }); // same nonce: the editor and its unsaved work stay put
+        })}>Rename</button>
+        <button className="danger" onClick={guard(async () => {
+          if (!confirm(`Delete "${open.name}"? This permanently removes the project, its whole revision history and its exports. It cannot be undone.`)) return;
+          await api.remove(open.id);
+          let ps = await api.projects();
+          if (!ps.length) { await api.create('Low Voltage Panel', emptyProject()); ps = await api.projects(); }
+          setList(ps); await load(ps[0].id);
+        })}>Delete</button>
         <button disabled={!!conflict} onClick={guard(async () => { const label = prompt('Name this revision, e.g. "Issued to customer"'); if (!label?.trim()) return; await storage.save(latest.current!, label.trim()); if (history) setHistory(await api.history(open.id)); })}>Save named revision</button>
         <button aria-pressed={!!history} onClick={guard(async () => setHistory(history ? null : await api.history(open.id)))}>History</button>
         <span className="note">Revision {rev}</span>

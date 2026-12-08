@@ -64,44 +64,6 @@ test('validation panel warns on a bad wire and clears on undo', async ({ page })
   await expect(page.getByText('No problems found.')).toBeVisible();
 });
 
-test.describe('block editor', () => {
-  const dxf = ['0','SECTION','2','ENTITIES','0','LWPOLYLINE','8','0','90','4','70','1','10','0','20','0','10','100','20','0','10','100','20','50','10','0','20','50',
-    '0','DIMENSION','8','0','1','','70','1','13','0','23','0','14','100','24','0','42','50','0','CIRCLE','8','0','10','20','20','10','40','1.5',
-    '0','TEXT','8','0','10','5','20','5','40','3','1','UA-Hub-Door','0','ENDSEC','0','EOF'].join('\n') + '\n';
-
-  test('DXF import drafts a block, flags low confidence, pitch row, saves versions with a diff', async ({ page }) => {
-    await page.goto('http://localhost:5173'); await page.evaluate(() => localStorage.clear()); await page.reload();
-    await page.getByRole('button', { name: 'Block editor' }).click();
-    await page.locator('#file').setInputFiles({ name: 'hub.dxf', mimeType: 'application/dxf', buffer: Buffer.from(dxf) });
-    await expect(page.locator('#bw')).toHaveValue('50'); await expect(page.locator('#bh')).toHaveValue('25');
-    await expect(page.locator('#bn')).toHaveClass(/low/);               // low-confidence field highlighted
-    await expect(page.getByText(/Scale|scale/).first()).toBeVisible().catch(() => {});
-    await page.locator('#bn').fill('UA-Hub-Door'); await page.locator('#bp').fill('UA-Hub-Door');
-
-    await page.locator('#gc').fill('12'); await page.locator('#gp').fill('7.42'); await page.getByRole('button', { name: 'Add row' }).click();
-    await expect(page.getByRole('heading', { name: 'Terminals (13)' })).toBeVisible();   // 1 imported circle + 12
-    await page.getByRole('button', { name: 'Save as new version' }).click();
-    await expect(page.getByText('Saved UA-Hub-Door as version 1')).toBeVisible();
-
-    await page.getByRole('button', { name: 'Remove t0' }).click();
-    await expect(page.getByText(/−1 removed/)).toBeVisible();
-    await expect(page.getByText(/orphan any wires/)).toBeVisible();
-    await page.getByRole('button', { name: 'Save as new version' }).click();
-    await expect(page.getByText('as version 2')).toBeVisible();
-  });
-
-  test('calibration from two clicked points', async ({ page }) => {
-    await page.goto('http://localhost:5173'); await page.getByRole('button', { name: 'Block editor' }).click();
-    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAGQAAAAyCAYAAACqNX6+AAAAF0lEQVR4nO3BAQEAAADCoPVPbQwfoAAAAHgNEkoAAWoNAdoAAAAASUVORK5CYII=', 'base64');
-    await page.locator('#file').setInputFiles({ name: 'u.png', mimeType: 'image/png', buffer: png });
-    await page.getByRole('button', { name: 'Calibrate' }).click();
-    const svg = page.getByLabel('Block canvas'); const b = (await svg.boundingBox())!;
-    await page.mouse.click(b.x + 60, b.y + 60); await page.mouse.click(b.x + 260, b.y + 60);
-    await page.locator('#cd').fill('40'); await page.getByRole('button', { name: 'Apply scale' }).click();
-    await expect(page.getByText(/Scale set: .* 40 mm/)).toBeVisible();
-  });
-});
-
 test('power supply configurator: add, jumper, remove with wires, undo, persists', async ({ page }) => {
   await page.goto('http://localhost:5173'); await page.evaluate(() => localStorage.clear()); await page.reload();
   await page.getByRole('button', { name: 'Power supply', exact: true }).click();
