@@ -19,6 +19,11 @@ describe('wizard', () => {
     expect(p.wires).toHaveLength(doors * 8 + 5);
     for (const w of p.wires) { expect(T[w.a], w.a).toBeDefined(); expect(T[w.b], w.b).toBeDefined(); }
     expect(validate(p)).toEqual([]);
+    // door boxes: inside the duct's height, and centred beside the power assembly when there is room
+    const boxes = p.eps.filter((e) => e.type === 'door');
+    expect(Math.max(...boxes.map((e) => e.y + epH(e)))).toBeLessThanOrEqual(geo.ductBottom);
+    const mid = (boxes[0].y + boxes[boxes.length - 1].y + epH(boxes[boxes.length - 1])) / 2;
+    expect(mid).toBeLessThanOrEqual(p.pos.pwr + layoutPower(p.power!).length / 2 + 1);
     for (const e of p.eps) { expect(e.y, e.name).toBeGreaterThanOrEqual(geo.vb.y); expect(e.y + epH(e), e.name).toBeLessThanOrEqual(geo.vb.y + geo.vb.h); }
     expect(hubIds(p)).toHaveLength(doors);
     expect(p.pos['hub' + doors] + HUB_H).toBeLessThan(p.pos.pwr);

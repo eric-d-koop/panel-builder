@@ -1,6 +1,6 @@
 import type { Project, Wire } from './schema';
 import { panelGeo, type PanelSize } from './panel';
-import { setBridge, type PowerConfig } from './power';
+import { setBridge, layoutPower, type PowerConfig } from './power';
 import { alignEps, autoColor, COL_L } from './model';
 import { emptyProject } from './doors';
 
@@ -26,9 +26,10 @@ export function wizardProject({ size, doors, names = [] }: WizardInput): Project
   if (!Number.isInteger(doors) || doors < 1 || doors > geo.maxDoors) throw new Error(`A ${size} inch panel takes 1 to ${geo.maxDoors} doors`);
   const P = emptyProject(size);
   P.power = wizardPower(doors);
-  // one or two doors sit where the reference has them; three or four stack tightly so every box stays on the sheet
-  const step = doors > 2 ? 77 : 86;
-  const doorTop = doors > 2 ? geo.vb.y + geo.vb.h - doors * step : geo.h - 254;
+  // door boxes sit centred beside the power assembly, and never below the wire duct, so each wire runs straight in
+  const BOX = 69, step = BOX + 23, stack = doors * BOX + (doors - 1) * (step - BOX);
+  const middle = P.pos.pwr + layoutPower(P.power).length / 2;
+  const doorTop = Math.round(Math.min(middle - stack / 2, geo.ductBottom - 8 - stack));
   P.eps.push({ id: 'net1', type: 'net', name: 'Network switch', x: COL_L, y: 142 });
   for (let i = 1; i <= doors; i++) {
     P.pos['hub' + i] = 105 + (i - 1) * 151;
