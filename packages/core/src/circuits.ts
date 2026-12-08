@@ -1,7 +1,7 @@
 import type { Project, Wire, Endpoint } from './schema';
 import { powerOf, layoutPower, partOf, isStrip, bridgeRun, powerTerminals, MAX_BRIDGE, type PowerItem } from './power';
 import { terms, autoColor, alignEps } from './model';
-import { hubOfDoor, dropUnneededSupply, doorNeedsPower } from './doors';
+import { hubOfDoor, dropUnneededSupply, doorNeedsPower, placeDoors } from './doors';
 import { railSlot, underHubs } from './rail';
 import { panelGeo } from './panel';
 
@@ -131,7 +131,10 @@ export function setDoorOptions(P: Project, id: string, o: { continuous?: boolean
     P.pos.pwr = underHubs(P) ?? P.pos.pwr;
     const rest = wireDoors(P, ids);
     wireSupply(P);
+    placeDoors(P);
     return [...lost, ...rest];
   }
-  return [...lost, ...wireDoors(P, ids)];
+  const rest = wireDoors(P, ids);
+  placeDoors(P);
+  return [...lost, ...rest];
 }

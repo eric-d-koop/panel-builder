@@ -1,5 +1,5 @@
 import type { Project, Endpoint } from './schema';
-import { HUB_H, COL_R, hubIds, powerLength, epH, epLeft, alignEps } from './model';
+import { HUB_H, COL_L, COL_R, hubIds, powerLength, epH, epLeft, alignEps } from './model';
 import { panelGeo, type PanelSize } from './panel';
 import { RAIL_GAP, underHubs, powerIsDocked } from './rail';
 import { emptyPower, powerOf } from './power';
@@ -37,6 +37,8 @@ export function freeHubSlot(P: Project): number | null {
 
 /** Adds a door and its Door Hub together (1:1). Returns null, changing nothing, if the panel cannot take another. */
 export function addDoor(P: Project): string | null {
+  // new doors join the column the others are in
+  const column = P.eps.some((e) => e.type === 'door' && epLeft(e)) ? COL_L : COL_R;
   const geo = panelGeo(P);
   if (geo.size === '28' && hubIds(P).length >= geo.maxDoors) return null;
   // when the power assembly is following the hubs, the new hub goes under the last one and the assembly moves down
@@ -52,8 +54,8 @@ export function addDoor(P: Project): string | null {
   const id = 'ep' + P.n++;
   const endY = Math.min(geo.vb.y + geo.vb.h - 70, P.eps.filter((e) => e.type !== 'outlet' && !epLeft(e)).reduce((m, e) => Math.max(m, e.y + epH(e)), 100) + 14);
   P.pos['hub' + h] = y;
-  P.eps.push({ id, type: 'door', name: 'Door ' + h, x: COL_R, y: endY, hub: 'hub' + h });
-  alignEps(P);
+  P.eps.push({ id, type: 'door', name: 'Door ' + h, x: column, y: endY, hub: 'hub' + h });
+  if (column === COL_L) placeDoors(P); else alignEps(P);
   return id;
 }
 
@@ -94,4 +96,25 @@ export function dropUnneededSupply(P: Project): Wire[] {
   for (const k of Object.keys(P.labels)) if (k.startsWith('pwr:')) delete P.labels[k];
   P.power = emptyPower();
   return custom;
+}
+
+/**
+ * Puts every door box beside what it connects to: doors needing power stack beside the power assembly (never below
+ * the wire duct), doors that need none sit beside their own hub. Each box stays in the column it is in.
+ */
+export function placeDoors(P: Project) {
+  const geo = panelGeo(P), GAPY = 23, length = powerLength(P);
+  const doors = P.eps.filter((e) => e.type === 'door').sort((a, b) => +(hubOfDoor(P, a)?.slice(3) ?? 99) - +(hubOfDoor(P, b)?.slice(3) ?? 99));
+  for (const left of [true, false]) {
+    const here = doors.filter((e) => epLeft(e) === left);
+    const bySupply = here.filter((e) => !hubOfDoor(P, e) || (length > 0 && doorNeedsPower(e)));
+    // 73 keeps the trigger terminals within the duct beside the top hub
+    for (const e of here) if (!bySupply.includes(e)) e.y = Math.max(73, P.pos[hubOfDoor(P, e)!] - epH(e) + 4);
+    if (!bySupply.length) continue;
+    const stack = bySupply.reduce((m, e) => m + epH(e), 0) + (bySupply.length - 1) * GAPY;
+    const middle = length ? P.pos.pwr + length / 2 : geo.h / 2;
+    let y = Math.round(Math.min(middle - stack / 2, geo.ductBottom - 8 - stack));
+    for (const e of bySupply) { e.y = y; y += epH(e) + GAPY; }
+  }
+  alignEps(P);
 }

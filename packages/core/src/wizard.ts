@@ -1,8 +1,7 @@
 import type { Project, Wire } from './schema';
 import { panelGeo, type PanelSize } from './panel';
-import { layoutPower } from './power';
-import { alignEps, autoColor, epH, COL_L } from './model';
-import { emptyProject } from './doors';
+import { autoColor, COL_L } from './model';
+import { emptyProject, placeDoors } from './doors';
 import { wireDoors, upsKit, wireSupply } from './circuits';
 import { underHubs } from './rail';
 
@@ -27,12 +26,7 @@ export function wizardProject({ size, doors, names = [], continuous = [], trigge
   P.n = 1;
   wireDoors(P, ids);
 
-  // door boxes sit centred beside the power assembly, and never below the wire duct, so each wire runs straight in
-  const boxes = ids.map((id) => P.eps.find((e) => e.id === id)!), GAP = 23;
-  const stack = boxes.reduce((m, e) => m + epH(e), 0) + (doors - 1) * GAP;
-  let y = Math.round(Math.min(P.pos.pwr + layoutPower(P.power!).length / 2 - stack / 2, geo.ductBottom - 8 - stack));
-  for (const e of boxes) { e.y = y; y += epH(e) + GAP; }
-  alignEps(P);
+  placeDoors(P); // each door box beside what it connects to
 
   const rest = ids.flatMap((id, i): [string, string][] => [['net1:port', `hub${i + 1}:p0`], [`${id}:d4`, `hub${i + 1}:p1`]]);
   P.wires.push(...rest.map(([a, b]): Wire => ({ id: 'w' + P.n++, a, b, color: autoColor(P, a, b) })));

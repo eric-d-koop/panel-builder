@@ -113,3 +113,29 @@ describe('trigger needs power', () => {
     expect(p.wires.find((w) => w.a === 'door2:d3')!.color).toBe('Green');
   });
 });
+
+describe('door boxes sit beside what they connect to', () => {
+  const box = (p: Project, n: number) => p.eps.find((e) => e.id === 'door' + n)!;
+  const beside = (p: Project, n: number) => Math.abs(box(p, n).y + epH(box(p, n)) - 4 - p.pos['hub' + n]);
+  it('strike beside the power supply, gate beside its hub', () => {
+    const p = wizardProject({ size: '42', doors: 2, continuous: [false, false], triggerPower: [true, false] });
+    expect(beside(p, 2)).toBeLessThan(1);
+    expect(box(p, 2).y).toBeLessThan(box(p, 1).y);
+    const mid = box(p, 1).y + epH(box(p, 1)) / 2;
+    expect(Math.abs(mid - (p.pos.pwr + layoutPower(p.power!).length / 2))).toBeLessThan(1);
+  });
+  it.each([['28', 2], ['42', 4]] as const)('%s inch, %i gates: each beside its own hub, nothing overlapping', (size, doors) => {
+    const p = wizardProject({ size, doors, continuous: Array(doors).fill(false), triggerPower: Array(doors).fill(false) });
+    const left = p.eps.filter((e) => e.type !== 'outlet').sort((a, b) => a.y - b.y);
+    for (let i = 1; i < left.length; i++) expect(left[i].y).toBeGreaterThanOrEqual(left[i - 1].y + epH(left[i - 1]));
+    for (let n = 2; n <= doors; n++) expect(beside(p, n), 'door ' + n).toBeLessThan(1);
+    expect(wiresOverForeignTerminals(p, terms(p), routes(p, terms(p)))).toEqual([]);
+  });
+  it('moves when its needs change', () => {
+    const p = wizardProject({ size: '42', doors: 3 }), before = box(p, 2).y;
+    setDoorOptions(p, 'door2', { continuous: false }); setDoorOptions(p, 'door2', { triggerPower: false });
+    expect(beside(p, 2)).toBeLessThan(1); expect(box(p, 2).y).toBeLessThan(before);
+    setDoorOptions(p, 'door2', { triggerPower: true });
+    expect(box(p, 2).y).toBeGreaterThan(p.pos.hub3);
+  });
+});
