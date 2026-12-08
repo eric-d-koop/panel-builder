@@ -45,17 +45,17 @@ describe('API on real Postgres (PGlite)', () => {
     const [a, b] = await Promise.all([1, 2].map(() => call('POST', `/api/projects/${id}/revisions`, { baseRevision: 2, data: ref })));
     expect([a.status, b.status].sort()).toEqual([201, 409]);
   });
-  it('exports a zip of 4 PNG + 4 SVG + BOM, and a 4-page PDF, tagged with the revision', async () => {
+  it('exports a zip of 5 PNG + 5 SVG + BOM, and a 5-page PDF, tagged with the revision', async () => {
     const { unzipSync } = await import('fflate'); const { PDFDocument } = await import('pdf-lib');
     const z = await call('GET', `/api/projects/${id}/export.zip?date=2026-12-04`); expect(z.status).toBe(200);
     const rev = z.headers.get('x-revision'); expect(+rev!).toBeGreaterThanOrEqual(2);
     const files = unzipSync(new Uint8Array(await z.arrayBuffer()));
-    expect(Object.keys(files).sort()).toEqual(['bom.csv', 'lv-panel-1-wiring.png', 'lv-panel-1-wiring.svg', 'lv-panel-2-layout.png', 'lv-panel-2-layout.svg', 'lv-panel-3-detail-a.png', 'lv-panel-3-detail-a.svg', 'lv-panel-4-bom.png', 'lv-panel-4-bom.svg']);
+    expect(Object.keys(files).sort()).toEqual(['bom.csv', 'lv-panel-1-wiring.png', 'lv-panel-1-wiring.svg', 'lv-panel-2-layout.png', 'lv-panel-2-layout.svg', 'lv-panel-3-detail-a.png', 'lv-panel-3-detail-a.svg', 'lv-panel-4-bom.png', 'lv-panel-4-bom.svg', 'lv-panel-5-dimensions.png', 'lv-panel-5-dimensions.svg']);
     expect(Array.from(files['lv-panel-1-wiring.png'].slice(1, 4))).toEqual([80, 78, 71]);
     const svgText = new TextDecoder().decode(files['lv-panel-1-wiring.svg']);
     expect(svgText.match(/@font-face/g)).toHaveLength(5); expect(svgText).toContain('base64,AAEAAA'); // TrueType data present
     const pdf = await PDFDocument.load(new Uint8Array(await (await call('GET', `/api/projects/${id}/export.pdf`)).arrayBuffer()));
-    expect(pdf.getPageCount()).toBe(4);
+    expect(pdf.getPageCount()).toBe(5);
   }, 60000);
   it('stores uploads in Postgres, enforces the size limit and org isolation', async () => {
     const bytes = new Uint8Array([1, 2, 3, 250, 0, 7]);

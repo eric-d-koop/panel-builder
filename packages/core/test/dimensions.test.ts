@@ -1,0 +1,27 @@
+import { describe, it, expect } from 'vitest';
+import { inches, spread, dimensionSheet, buildSheets, wizardProject, emptyProject } from '../src/index';
+
+describe('dimensions sheet', () => {
+  it('formats millimetres as fractional inches to 1/16', () => {
+    expect([inches(0), inches(25.4), inches(955), inches(8), inches(362), inches(1067), inches(174.9)]).toEqual(['0"', '1"', '37 5/8"', '5/16"', '14 1/4"', '42"', '6 7/8"']);
+  });
+  it('spreads labels without reordering', () => expect(spread([0, 5, 6, 100], 20)).toEqual([0, 20, 40, 100]));
+  it('is the fifth sheet and shows device positions, mounting positions and sizes', () => {
+    const p = wizardProject({ size: '42', doors: 2 });
+    const sheets = buildSheets(p, '2026-01-01');
+    expect(sheets.map((s) => s.file)[4]).toBe('lv-panel-5-dimensions.png');
+    const svg = dimensionSheet(p).inner;
+    for (const t of ['Door Hub 1 top', 'Door Hub 2 top', 'Power supply top', 'Power supply bottom', 'Top duct', 'Side ducts', 'Rail', 'rail CL', '42&quot; overall height', '14 1/4&quot; overall width', 'Overall sizes']) expect(svg, t).toContain(t);
+    expect(svg).toContain(inches(p.pos.hub2).replace('"', '&quot;'));
+    expect(svg).not.toContain('approximate');
+    expect(svg).not.toMatch(/NaN|undefined/);
+  });
+  it('follows a moved device, flags the 28 inch estimate, and works on an empty panel', () => {
+    const p = wizardProject({ size: '28', doors: 1 });
+    p.pos.hub1 = 200;
+    expect(dimensionSheet(p).inner).toContain('7 7/8&quot;');
+    expect(dimensionSheet(p).inner).toContain('approximate');
+    const e = dimensionSheet(emptyProject()).inner;
+    expect(e).not.toMatch(/NaN|undefined|Door Hub|Rail end/);
+  });
+});

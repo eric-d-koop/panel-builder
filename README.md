@@ -11,6 +11,7 @@ Design, wire and document low-voltage control panels. Geometry in millimetres, S
 | New-panel wizard (`wizard.ts`): 28 in (max 2 doors) or 42 in (1-4); places and wires hubs, UPS kit, strip, jumpers, doors, switch | Done, tested. 28 in hole pattern and duct positions are approximate |
 | Per-door "Needs continuous power" (editor and wizard): off drops Power +/- and their wires; load checks then run through the hub relay | Done, tested |
 | Per-door "Trigger needs power": off wires the trigger to the hub LOCK NO / COM and drops that TRG terminal (and fuse / 0 V if no continuous power) (`circuits.ts`) | Done, tested |
+| Dimensions sheet (`dimensions.ts`), fifth export, inches: device and duct/rail positions from the top and left edges, overall sizes | Done, tested |
 | Validation (`validate.ts`) | Done except over-current and mixed-gauge (need data; see QUESTIONS.md) |
 | Versioning (`versioning.ts`): diff, orphaned wires, never re-maps | Done; used by API and block editor |
 | Revisions (`revisions.ts` + API): append-only, stale tab gets 409 | Done; API race-tested on real Postgres (PGlite) |

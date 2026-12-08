@@ -59,13 +59,13 @@ test('SVG export carries its own fonts', async ({ page }) => {
   await page.screenshot({ path: 'out/svg-export.png' });
 });
 
-test('PNG export produces 4 downloads', async ({ page }) => {
+test('PNG export produces 5 downloads', async ({ page }) => {
   await page.goto('http://localhost:5173');
   const names: string[] = [];
   page.on('download', (d) => names.push(d.suggestedFilename()));
   await page.getByRole('button', { name: 'Export PNGs' }).click();
-  await expect.poll(() => names.length, { timeout: 30000 }).toBe(4);
-  expect(names.sort()).toEqual(['lv-panel-1-wiring.png', 'lv-panel-2-layout.png', 'lv-panel-3-detail-a.png', 'lv-panel-4-bom.png']);
+  await expect.poll(() => names.length, { timeout: 30000 }).toBe(5);
+  expect(names.sort()).toEqual(['lv-panel-1-wiring.png', 'lv-panel-2-layout.png', 'lv-panel-3-detail-a.png', 'lv-panel-4-bom.png', 'lv-panel-5-dimensions.png']);
 });
 
 test('validation panel warns on a bad wire and clears on undo', async ({ page }) => {

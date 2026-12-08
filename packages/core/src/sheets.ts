@@ -4,6 +4,7 @@ import { drawEnclosure, drawHub, drawPower, drawOutlet, drawPanel, esc } from '.
 import { RC, HUB_W, hubIds, hasRail } from './model';
 import { panelGeo } from './panel';
 import { hubOfDoor } from './doors';
+import { dimensionSheet } from './dimensions';
 import { powerOf, layoutPower, isStrip, FUSE_PART, bridgePart, bridgeRun } from './power';
 
 const RED = '#c0392b';
@@ -170,16 +171,18 @@ export function embedFonts(svg: string, base64: string[]): string {
   return svg.replace(/^<svg ([^>]*)>/, (_, attrs) => `<svg ${attrs} font-family="Barlow, Arial, sans-serif"><style>${css}</style>`);
 }
 
-/** The four export sheets. `date` is injected so output is deterministic. */
+/** The five export sheets. `date` is injected so output is deterministic. */
 export function buildSheets(P: Project, date: string, title?: string): Sheet[] {
   const bom = computeBom(P), geo = panelGeo(P), VB = geo.vb;
   title ??= `Low Voltage Panel · On-Q ${geo.bom.enclosure[0]}`;
   const head = (x: number, y: number, t: string) => `<text x="${x}" y="${y}" font-size="20" font-weight="700" fill="#15181b">${t}</text><text x="${x}" y="${y + 14}" font-size="9" fill="#5b6268">${esc(title)} · ${date}</text>`;
+  const dim = dimensionSheet(P);
   const det = detailSvg(P, bom, 0, 0, 470), tb = tableSvg(bom, 0, 0, 470);
   return [
     { file: 'lv-panel-1-wiring.png', scale: 3, vb: [VB.x, VB.y - 44, VB.w, VB.h + 44], inner: head(VB.x + 12, VB.y - 20, 'Wiring') + drawPanel(P) },
     { file: 'lv-panel-2-layout.png', scale: 3, vb: [-44, -64, 450, geo.h + 83], inner: head(-32, -40, 'Panel layout') + layoutSvg(P, bom) },
     { file: 'lv-panel-3-detail-a.png', scale: 5, vb: [-12, -12, det.w + 24, det.h + 24], inner: det.svg },
     { file: 'lv-panel-4-bom.png', scale: 5, vb: [-12, -12, 494, tb.h + 24], inner: tb.svg },
+    { file: 'lv-panel-5-dimensions.png', scale: 3, vb: [dim.vb[0], dim.vb[1] - 44, dim.vb[2], dim.vb[3] + 44], inner: head(dim.vb[0] + 12, dim.vb[1] - 20, 'Dimensions (inches)') + dim.inner },
   ];
 }
