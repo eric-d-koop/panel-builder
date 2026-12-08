@@ -1,0 +1,1 @@
+{"name":"@panel/core","version":"0.1.0","type":"module","main":"src/index.ts","dependencies":{"@resvg/resvg-js":"^2.6.2","dxf-parser":"^1.1.2","pdfjs-dist":"^6.5.438","zod":"^3.23.0"}}

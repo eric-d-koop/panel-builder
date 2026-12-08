@@ -1,0 +1,734 @@
+[
+ {
+  "id": "ua-hub-door",
+  "name": "UniFi Access Door Hub",
+  "manufacturer": "Ubiquiti",
+  "partNumber": "UA-Hub-Door",
+  "category": "controller",
+  "dimensionsMm": {
+   "w": 174.9,
+   "h": 126,
+   "d": 32.9
+  },
+  "sourceDimensionsNote": "Datasheet lists 174.9 x 126 x 32.9 mm, portrait. Mounted on a vertical rail it sits landscape (rotated 90 deg CCW): w=174.9 across, h=126 along rail.",
+  "mount": {
+   "type": "din35",
+   "railAxis": "y",
+   "railCenterX": 87.45
+  },
+  "frame": "landscape as mounted; origin top-left of housing; +x right, +y down; mm",
+  "ratings": {
+   "lock_dry": "30V DC 1A dry",
+   "lock_12v": "12V DC 1A powered output",
+   "aux_door_op": "30V DC 1A dry",
+   "aux_siren": "12V DC 0.33A powered",
+   "out_12v": "12V 0.33A",
+   "poe_in": "PoE++ 50V",
+   "poe_out": "4x PoE+"
+  },
+  "terminals": [
+   {
+    "key": "t0",
+    "name": "LOCK dry NO",
+    "group": "lock_dry",
+    "x": 47.21,
+    "y": 4.5
+   },
+   {
+    "key": "t1",
+    "name": "LOCK dry COM",
+    "group": "lock_dry",
+    "x": 54.63,
+    "y": 4.5
+   },
+   {
+    "key": "t2",
+    "name": "LOCK dry NC",
+    "group": "lock_dry",
+    "x": 62.04,
+    "y": 4.5
+   },
+   {
+    "key": "t3",
+    "name": "LOCK 12V NO",
+    "group": "lock_12v",
+    "x": 69.46,
+    "y": 4.5
+   },
+   {
+    "key": "t4",
+    "name": "LOCK 12V COM",
+    "group": "lock_12v",
+    "x": 76.88,
+    "y": 4.5
+   },
+   {
+    "key": "t5",
+    "name": "LOCK 12V NC",
+    "group": "lock_12v",
+    "x": 84.29,
+    "y": 4.5
+   },
+   {
+    "key": "t6",
+    "name": "AUX door op NO",
+    "group": "aux_door_op",
+    "x": 91.71,
+    "y": 4.5
+   },
+   {
+    "key": "t7",
+    "name": "AUX door op COM",
+    "group": "aux_door_op",
+    "x": 99.13,
+    "y": 4.5
+   },
+   {
+    "key": "t8",
+    "name": "AUX door op NC",
+    "group": "aux_door_op",
+    "x": 106.54,
+    "y": 4.5
+   },
+   {
+    "key": "t9",
+    "name": "AUX siren NO",
+    "group": "aux_siren",
+    "x": 113.96,
+    "y": 4.5
+   },
+   {
+    "key": "t10",
+    "name": "AUX siren COM",
+    "group": "aux_siren",
+    "x": 121.38,
+    "y": 4.5
+   },
+   {
+    "key": "t11",
+    "name": "AUX siren NC",
+    "group": "aux_siren",
+    "x": 128.8,
+    "y": 4.5
+   },
+   {
+    "key": "b0",
+    "name": "12V out +",
+    "group": "out_12v",
+    "x": 61.96,
+    "y": 121.5
+   },
+   {
+    "key": "b1",
+    "name": "12V out −",
+    "group": "out_12v",
+    "x": 69.39,
+    "y": 121.5
+   },
+   {
+    "key": "b2",
+    "name": "Motion +",
+    "group": "motion",
+    "x": 76.81,
+    "y": 121.5
+   },
+   {
+    "key": "b3",
+    "name": "Motion −",
+    "group": "motion",
+    "x": 84.24,
+    "y": 121.5
+   },
+   {
+    "key": "b4",
+    "name": "Button +",
+    "group": "button",
+    "x": 91.66,
+    "y": 121.5
+   },
+   {
+    "key": "b5",
+    "name": "Button −",
+    "group": "button",
+    "x": 99.09,
+    "y": 121.5
+   },
+   {
+    "key": "b6",
+    "name": "Door pos +",
+    "group": "door_pos",
+    "x": 106.51,
+    "y": 121.5
+   },
+   {
+    "key": "b7",
+    "name": "Door pos −",
+    "group": "door_pos",
+    "x": 113.94,
+    "y": 121.5
+   },
+   {
+    "key": "b8",
+    "name": "Emergency +",
+    "group": "emergency",
+    "x": 121.36,
+    "y": 121.5
+   },
+   {
+    "key": "b9",
+    "name": "Emergency −",
+    "group": "emergency",
+    "x": 128.79,
+    "y": 121.5
+   },
+   {
+    "key": "p0",
+    "name": "PoE in (uplink)",
+    "group": "network",
+    "x": 4.5,
+    "y": 98.5
+   },
+   {
+    "key": "p1",
+    "name": "PoE out 1",
+    "group": "network",
+    "x": 4.5,
+    "y": 72.25
+   },
+   {
+    "key": "p2",
+    "name": "PoE out 2",
+    "group": "network",
+    "x": 4.5,
+    "y": 58.25
+   },
+   {
+    "key": "p3",
+    "name": "PoE out 3",
+    "group": "network",
+    "x": 4.5,
+    "y": 44
+   },
+   {
+    "key": "p4",
+    "name": "PoE out 4",
+    "group": "network",
+    "x": 4.5,
+    "y": 30.25
+   }
+  ],
+  "notes": "PoE port positions are schematic (drawn on the left edge); real RJ45 positions not yet confirmed."
+ },
+ {
+  "id": "phoenix-power-assembly",
+  "name": "TRIO UPS + battery + terminal strip (rail assembly)",
+  "manufacturer": "Phoenix Contact",
+  "category": "assembly",
+  "frame": "origin = rail centerline (x=0) at top of first end bracket (y=0); +x right, +y down along rail; mm",
+  "lengthAlongRailMm": 170.95,
+  "parts": [
+   {
+    "pn": "3022276",
+    "name": "CLIPFIX 35-5",
+    "along": [
+     1.25,
+     6.4
+    ],
+    "across": [
+     -24.25,
+     24.25
+    ],
+    "dims": {
+     "w": 5.15,
+     "h": 48.6,
+     "d": 35.3
+    }
+   },
+   {
+    "pn": "1394729",
+    "name": "TRIO-BAT/PB/24DC/1.2AH",
+    "along": [
+     6.4,
+     58.4
+    ],
+    "across": [
+     -62.5,
+     70.5
+    ],
+    "dims": {
+     "w": 52,
+     "h": 141,
+     "d": 108
+    }
+   },
+   {
+    "pn": "1359613",
+    "name": "TRIO3-UPS/1AC/24DC/5",
+    "along": [
+     58.4,
+     126.4
+    ],
+    "across": [
+     -63,
+     72
+    ],
+    "dims": {
+     "w": 68,
+     "h": 135,
+     "d": 132
+    }
+   },
+   {
+    "pn": "3046032",
+    "name": "UT 4-HESI (5X20) F1",
+    "along": [
+     126.4,
+     132.6
+    ],
+    "across": [
+     -24,
+     34
+    ],
+    "dims": {
+     "w": 6.2,
+     "h": 57.8
+    }
+   },
+   {
+    "pn": "3046032",
+    "name": "UT 4-HESI (5X20) F2",
+    "along": [
+     132.6,
+     138.8
+    ],
+    "across": [
+     -24,
+     34
+    ],
+    "dims": {
+     "w": 6.2,
+     "h": 57.8
+    }
+   },
+   {
+    "pn": "3045143",
+    "name": "UT 4 BK 0V (3)",
+    "along": [
+     138.8,
+     145
+    ],
+    "across": [
+     -22.75,
+     25
+    ],
+    "dims": {
+     "w": 6.2,
+     "h": 47.7
+    }
+   },
+   {
+    "pn": "3045143",
+    "name": "UT 4 BK 0V (4)",
+    "along": [
+     145,
+     151.2
+    ],
+    "across": [
+     -22.75,
+     25
+    ],
+    "dims": {
+     "w": 6.2,
+     "h": 47.7
+    }
+   },
+   {
+    "pn": "3045101",
+    "name": "UT 4 OG TRG (5)",
+    "along": [
+     151.2,
+     157.4
+    ],
+    "across": [
+     -22.75,
+     25
+    ],
+    "dims": {
+     "w": 6.2,
+     "h": 47.7
+    }
+   },
+   {
+    "pn": "3045101",
+    "name": "UT 4 OG TRG (6)",
+    "along": [
+     157.4,
+     163.6
+    ],
+    "across": [
+     -22.75,
+     25
+    ],
+    "dims": {
+     "w": 6.2,
+     "h": 47.7
+    }
+   },
+   {
+    "pn": "3047028",
+    "name": "D-UT 2,5/10",
+    "along": [
+     163.6,
+     165.8
+    ],
+    "across": [
+     -22.75,
+     25
+    ],
+    "dims": {
+     "w": 2.2
+    }
+   },
+   {
+    "pn": "3022276",
+    "name": "CLIPFIX 35-5",
+    "along": [
+     165.8,
+     170.95
+    ],
+    "across": [
+     -24.25,
+     24.25
+    ],
+    "dims": {
+     "w": 5.15,
+     "h": 48.6
+    }
+   }
+  ],
+  "bridges": [
+   {
+    "pn": "3030336",
+    "name": "FBS 2-6 red",
+    "joins": [
+     "F1",
+     "F2"
+    ]
+   },
+   {
+    "pn": "3032237",
+    "name": "FBS 2-6 GY",
+    "joins": [
+     "0V_3",
+     "0V_4"
+    ]
+   }
+  ],
+  "consumables": [
+   {
+    "pn": "0477002.MXP",
+    "mfr": "Littelfuse",
+    "name": "Fuse 5x20 ceramic 2A slow-blow (Digi-Key F2987-ND)",
+    "qty": 2,
+    "insertInto": [
+     "F1",
+     "F2"
+    ]
+   }
+  ],
+  "terminals": [
+   {
+    "key": "bat+",
+    "name": "Battery +",
+    "group": "battery_connector",
+    "x": -68.3,
+    "y": 27.4
+   },
+   {
+    "key": "bat-",
+    "name": "Battery −",
+    "group": "battery_connector",
+    "x": -68.3,
+    "y": 37.4
+   },
+   {
+    "key": "ac",
+    "name": "AC in (L / N / PE)",
+    "group": "ups_ac_in",
+    "x": -39.6,
+    "y": 84
+   },
+   {
+    "key": "bt0",
+    "name": "4.1 Bat +",
+    "group": "ups_battery",
+    "x": -39.25,
+    "y": 110
+   },
+   {
+    "key": "bt1",
+    "name": "4.2 Bat −",
+    "group": "ups_battery",
+    "x": -47.75,
+    "y": 110
+   },
+   {
+    "key": "s0",
+    "name": "2.1 Out +",
+    "group": "ups_output",
+    "x": 55.94,
+    "y": 110
+   },
+   {
+    "key": "s1",
+    "name": "2.2 Out +",
+    "group": "ups_output",
+    "x": 50.22,
+    "y": 110
+   },
+   {
+    "key": "s2",
+    "name": "2.3 Out −",
+    "group": "ups_output",
+    "x": 44.5,
+    "y": 110
+   },
+   {
+    "key": "s3",
+    "name": "2.4 Out −",
+    "group": "ups_output",
+    "x": 38.78,
+    "y": 110
+   },
+   {
+    "key": "s4",
+    "name": "3.1 DC OK",
+    "group": "ups_signal",
+    "x": 33.06,
+    "y": 110
+   },
+   {
+    "key": "s5",
+    "name": "3.2 Bat-Mode",
+    "group": "ups_signal",
+    "x": 27.34,
+    "y": 110
+   },
+   {
+    "key": "s6",
+    "name": "3.3 Bat-Service",
+    "group": "ups_signal",
+    "x": 21.62,
+    "y": 110
+   },
+   {
+    "key": "s7",
+    "name": "3.4 Alarm",
+    "group": "ups_signal",
+    "x": 15.9,
+    "y": 110
+   },
+   {
+    "key": "s8",
+    "name": "3.5 Ready",
+    "group": "ups_signal",
+    "x": 10.18,
+    "y": 110
+   },
+   {
+    "key": "s9",
+    "name": "3.6 Bat-Start",
+    "group": "ups_signal",
+    "x": 55.94,
+    "y": 117.3
+   },
+   {
+    "key": "s10",
+    "name": "3.7 Remote",
+    "group": "ups_signal",
+    "x": 50.22,
+    "y": 117.3
+   },
+   {
+    "key": "s11",
+    "name": "3.8 Temp",
+    "group": "ups_signal",
+    "x": 44.5,
+    "y": 117.3
+   },
+   {
+    "key": "s12",
+    "name": "3.9 Temp",
+    "group": "ups_signal",
+    "x": 38.78,
+    "y": 117.3
+   },
+   {
+    "key": "k0",
+    "name": "1 · F1 in",
+    "group": "F1",
+    "x": 22,
+    "y": 129.5
+   },
+   {
+    "key": "k1",
+    "name": "1 · F1 out",
+    "group": "F1",
+    "x": -10,
+    "y": 129.5
+   },
+   {
+    "key": "k2",
+    "name": "2 · F2 in",
+    "group": "F2",
+    "x": 22,
+    "y": 135.7
+   },
+   {
+    "key": "k3",
+    "name": "2 · F2 out",
+    "group": "F2",
+    "x": -10,
+    "y": 135.7
+   },
+   {
+    "key": "k4",
+    "name": "3 · 0V A",
+    "group": "0V_3",
+    "x": 16.6,
+    "y": 141.9
+   },
+   {
+    "key": "k5",
+    "name": "3 · 0V B",
+    "group": "0V_3",
+    "x": -13,
+    "y": 141.9
+   },
+   {
+    "key": "k6",
+    "name": "4 · 0V A",
+    "group": "0V_4",
+    "x": 16.6,
+    "y": 148.1
+   },
+   {
+    "key": "k7",
+    "name": "4 · 0V B",
+    "group": "0V_4",
+    "x": -13,
+    "y": 148.1
+   },
+   {
+    "key": "k8",
+    "name": "5 · TRG A",
+    "group": "TRG_5",
+    "x": 16.6,
+    "y": 154.3
+   },
+   {
+    "key": "k9",
+    "name": "5 · TRG B",
+    "group": "TRG_5",
+    "x": -13,
+    "y": 154.3
+   },
+   {
+    "key": "k10",
+    "name": "6 · TRG A",
+    "group": "TRG_6",
+    "x": 16.6,
+    "y": 160.5
+   },
+   {
+    "key": "k11",
+    "name": "6 · TRG B",
+    "group": "TRG_6",
+    "x": -13,
+    "y": 160.5
+   }
+  ],
+  "notes": "\"across\" is measured from the rail centerline; positive = right in the panel. Positions of UPS output/signal terminals on the housing are approximate; numbering follows the UPS datasheet."
+ },
+ {
+  "id": "door-endpoint",
+  "name": "Door (field endpoint)",
+  "category": "field_endpoint",
+  "terminals": [
+   {
+    "key": "d0",
+    "name": "Power + (continuous)",
+    "group": "power",
+    "x": 4,
+    "y": 19.5
+   },
+   {
+    "key": "d1",
+    "name": "Power − (continuous)",
+    "group": "power",
+    "x": 4,
+    "y": 30.5
+   },
+   {
+    "key": "d2",
+    "name": "Relay contact in 1",
+    "group": "relay_contact",
+    "x": 4,
+    "y": 41.5
+   },
+   {
+    "key": "d3",
+    "name": "Relay contact in 2",
+    "group": "relay_contact",
+    "x": 4,
+    "y": 52.5
+   },
+   {
+    "key": "d4",
+    "name": "Reader (PoE)",
+    "group": "reader",
+    "x": 4,
+    "y": 63.5
+   }
+  ],
+  "frame": "box 170 x 69 mm; terminals on panel-facing edge (shown for a right-side box)"
+ },
+ {
+  "id": "network-endpoint",
+  "name": "Network endpoint (switch/port, free text)",
+  "category": "field_endpoint",
+  "terminals": [
+   {
+    "key": "port",
+    "name": "Port",
+    "group": "network",
+    "x": 4,
+    "y": 19.5
+   }
+  ]
+ },
+ {
+  "id": "duplex-outlet",
+  "name": "Duplex receptacle (by others) - mounted in panel bottom, facing up",
+  "category": "by_others",
+  "dimensionsMm": {
+   "w": 114,
+   "h": 12
+  },
+  "terminals": [
+   {
+    "key": "r0",
+    "name": "Receptacle 1",
+    "x": 34,
+    "y": 0
+   },
+   {
+    "key": "r1",
+    "name": "Receptacle 2",
+    "x": 80,
+    "y": 0
+   }
+  ],
+  "notes": "Not on BOM. AC cord from UPS AC in plugs into a receptacle; plug drawn 24 mm tall standing on the receptacle."
+ }
+]

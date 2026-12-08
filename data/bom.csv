@@ -1,0 +1,18 @@
+#,Qty,Manufacturer,Part number,Description
+1,1,Legrand On-Q,EN4280,"42 in enclosure, no cover"
+2,1,Legrand On-Q,364450-04,Extension ring
+3,1,Legrand On-Q,EN4260,Door / cover
+4,2,Panduit,G3X3WH6,"Wire duct 3 x 3 in, white, 6 ft (cut to fit)"
+5,2,Panduit,C3WH6,"Duct cover 3 in, white, 6 ft (cut to fit)"
+6,1,Phoenix Contact,0801733,"DIN rail NS 35/7,5 PERF 2000MM (cut to 955 mm)"
+7,2,Ubiquiti,UA-Hub-Door,UniFi Access Door Hub
+8,1,Phoenix Contact,1359613,TRIO3-UPS/1AC/24DC/5 UPS with power supply
+9,1,Phoenix Contact,1394729,TRIO-BAT/PB/24DC/1.2AH battery module
+10,2,Phoenix Contact,3046032,"UT 4-HESI (5X20) fuse terminal block (F1, F2)"
+11,2,Littelfuse,0477002.MXP,"Fuse 5 x 20 mm ceramic, 2 A slow-blow (Digi-Key F2987-ND)"
+12,2,Phoenix Contact,3045143,UT 4 BK feed-through terminal (0V)
+13,2,Phoenix Contact,3045101,UT 4 OG feed-through terminal (TRG)
+14,1,Phoenix Contact,3047028,"D-UT 2,5/10 end cover"
+15,2,Phoenix Contact,3022276,CLIPFIX 35-5 end bracket
+16,1,Phoenix Contact,3030336,"FBS 2-6 plug-in bridge, red (F1-F2)"
+17,1,Phoenix Contact,3032237,"FBS 2-6 GY plug-in bridge, gray (0V)"

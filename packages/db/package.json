@@ -1,0 +1,1 @@
+{"name":"@panel/db","version":"0.1.0","type":"module","main":"src/schema.ts","scripts":{"generate":"drizzle-kit generate","migrate":"drizzle-kit migrate"},"dependencies":{"@neondatabase/serverless":"^0.10.0","drizzle-orm":"^0.45.4"},"devDependencies":{"drizzle-kit":"^0.31.11"}}

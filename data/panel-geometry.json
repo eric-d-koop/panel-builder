@@ -1,0 +1,91 @@
+{
+ "enclosure": {
+  "partNumber": "EN4280",
+  "manufacturer": "Legrand On-Q",
+  "accessories": [
+   "364450-04 extension ring",
+   "EN4260 door"
+  ],
+  "dimensionsMm": {
+   "w": 362,
+   "h": 1067,
+   "d": 91.4
+  },
+  "innerLineInsetMm": 4,
+  "mountingHoles": {
+   "diameterMm": 6,
+   "columnsX": [
+    96,
+    266
+   ],
+   "firstY": 100,
+   "pitchY": 25.4,
+   "count": 37,
+   "extra": [
+    {
+     "x": 25,
+     "ys": [
+      980,
+      1005.5,
+      1031
+     ]
+    },
+    {
+     "x": 337,
+     "ys": [
+      980,
+      1005.5,
+      1031
+     ]
+    }
+   ],
+   "note": "approximate pattern"
+  }
+ },
+ "ducts": [
+  {
+   "id": "top",
+   "partNumber": "G3X3WH6 + C3WH6",
+   "x": 8,
+   "y": 8,
+   "w": 346,
+   "h": 76,
+   "orientation": "horizontal"
+  },
+  {
+   "id": "left",
+   "x": 8,
+   "y": 92,
+   "w": 76,
+   "h": 876,
+   "orientation": "vertical"
+  },
+  {
+   "id": "right",
+   "x": 278,
+   "y": 92,
+   "w": 76,
+   "h": 876,
+   "orientation": "vertical"
+  }
+ ],
+ "rails": [
+  {
+   "id": "rail1",
+   "partNumber": "0801733 NS 35/7,5 PERF",
+   "x": 163.5,
+   "y": 92,
+   "w": 35,
+   "h": 955,
+   "orientation": "vertical",
+   "slots": {
+    "w": 6.2,
+    "l": 15,
+    "pitch": 25,
+    "firstOffset": 5
+   },
+   "locked": true
+  }
+ ],
+ "units": "mm, origin = enclosure top-left, +y down"
+}

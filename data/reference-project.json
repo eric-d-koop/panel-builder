@@ -1,0 +1,179 @@
+{
+ "_about": "Reference project saved from the prototype. Terminal refs are '<deviceId>:<terminalKey>' and match data/blocks.json keys (hub1/hub2 = ua-hub-door, pwr = phoenix-power-assembly, door*/net* = field endpoints, out* = duplex outlets). pos.hub1/hub2 = Y (mm) of hub top edge in the enclosure; pos.pwr = Y of the assembly's first end bracket. Endpoint x,y are box top-left in enclosure mm (negative x = left of enclosure). Wire colours for AC cords and network are overridden by rules (black / purple).",
+ "v": 1,
+ "pos": {
+  "hub1": 105,
+  "hub2": 256,
+  "pwr": 733.5
+ },
+ "eps": [
+  {
+   "id": "door1",
+   "type": "door",
+   "name": "Front Entry Door - COM-EPORCH-1-2",
+   "x": -200,
+   "y": 813
+  },
+  {
+   "id": "door2",
+   "type": "door",
+   "name": "Garage Entry Door - COM-GAR-1-2",
+   "x": -200,
+   "y": 899
+  },
+  {
+   "id": "net1",
+   "type": "net",
+   "name": "NID Switch",
+   "x": -200,
+   "y": 142
+  },
+  {
+   "id": "out1",
+   "type": "outlet",
+   "name": "Panel duplex 1",
+   "x": 23,
+   "y": 1046,
+   "v2": true
+  },
+  {
+   "id": "out2",
+   "type": "outlet",
+   "name": "Panel duplex 2",
+   "x": 225,
+   "y": 1046,
+   "v2": true
+  }
+ ],
+ "labels": {},
+ "wires": [
+  {
+   "id": "w1",
+   "a": "net1:port",
+   "b": "hub1:p0",
+   "color": "Blue"
+  },
+  {
+   "id": "w3",
+   "a": "pwr:s0",
+   "b": "pwr:k0",
+   "color": "Red"
+  },
+  {
+   "id": "w4",
+   "a": "pwr:s2",
+   "b": "pwr:k4",
+   "color": "Black"
+  },
+  {
+   "id": "w5",
+   "a": "pwr:bt0",
+   "b": "pwr:bat+",
+   "color": "Red"
+  },
+  {
+   "id": "w6",
+   "a": "pwr:bt1",
+   "b": "pwr:bat-",
+   "color": "Black"
+  },
+  {
+   "id": "w7",
+   "a": "pwr:k1",
+   "b": "door1:d0",
+   "color": "Red"
+  },
+  {
+   "id": "w8",
+   "a": "door1:d1",
+   "b": "pwr:k5",
+   "color": "Black"
+  },
+  {
+   "id": "w9",
+   "a": "pwr:k1",
+   "b": "hub1:t1",
+   "color": "Brown"
+  },
+  {
+   "id": "w11",
+   "a": "door1:d3",
+   "b": "pwr:k5",
+   "color": "Green"
+  },
+  {
+   "id": "w12",
+   "a": "pwr:k3",
+   "b": "door2:d0",
+   "color": "Red"
+  },
+  {
+   "id": "w13",
+   "a": "door2:d1",
+   "b": "pwr:k7",
+   "color": "Black"
+  },
+  {
+   "id": "w14",
+   "a": "pwr:k3",
+   "b": "hub2:t1",
+   "color": "Brown"
+  },
+  {
+   "id": "w16",
+   "a": "door2:d3",
+   "b": "pwr:k7",
+   "color": "Blue"
+  },
+  {
+   "id": "w18",
+   "a": "pwr:k8",
+   "b": "hub1:t0",
+   "color": "Brown"
+  },
+  {
+   "id": "w19",
+   "a": "hub2:t0",
+   "b": "pwr:k10",
+   "color": "Brown"
+  },
+  {
+   "id": "w20",
+   "a": "door2:d2",
+   "b": "pwr:k11",
+   "color": "Brown"
+  },
+  {
+   "id": "w21",
+   "a": "door1:d2",
+   "b": "pwr:k9",
+   "color": "Brown"
+  },
+  {
+   "id": "w22",
+   "a": "pwr:ac",
+   "b": "out1:r0",
+   "color": "Black"
+  },
+  {
+   "id": "w24",
+   "a": "door1:d4",
+   "b": "hub1:p1",
+   "color": "Blue"
+  },
+  {
+   "id": "w25",
+   "a": "door2:d4",
+   "b": "hub2:p1",
+   "color": "Blue"
+  },
+  {
+   "id": "w26",
+   "a": "hub2:p0",
+   "b": "net1:port",
+   "color": "Purple"
+  }
+ ],
+ "n": 27,
+ "tidy": true
+}
