@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { and, eq, desc, sql } from 'drizzle-orm';
 import type { PgDatabase } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { BlockSchema, ProjectSchema, BLOCKS, computeBom, bomCsv, validate, upgradeImpact, alignEps } from '@panel/core';
+import { BlockSchema, ProjectSchema, BLOCKS, computeBom, bomCsv, buildDxf, validate, upgradeImpact, alignEps } from '@panel/core';
 import { renderSheets, zipSheets, pdfSheets } from './render';
 import { orgs, blocks, blockVersions, projects, projectRevisions, files, exportsTbl } from '@panel/db';
 
@@ -184,7 +184,7 @@ export function createApp(db: Db, authenticate: Authenticate = devAuth) {
     const ext = c.req.param('ext'); if (ext !== 'zip' && ext !== 'pdf') return c.json({ error: 'Use .zip or .pdf' }, 400);
     const date = c.req.query('date') ?? new Date().toISOString().slice(0, 10), sheets = renderSheets(p.data, date);
     alignEps(p.data);
-    const bytes = ext === 'zip' ? zipSheets(sheets, { 'bom.csv': new TextEncoder().encode(bomCsv(computeBom(p.data))) }) : await pdfSheets(sheets);
+    const bytes = ext === 'zip' ? zipSheets(sheets, { 'bom.csv': new TextEncoder().encode(bomCsv(computeBom(p.data))), 'lv-panel.dxf': new TextEncoder().encode(buildDxf(p.data, date)) }) : await pdfSheets(sheets);
     const type = ext === 'zip' ? 'application/zip' : 'application/pdf', name = `panel-rev${p.revision}.${ext}`;
     const [f] = await db.insert(files).values({ orgId: org.id, name, contentType: type, size: bytes.length, data: Buffer.from(bytes) }).returning({ id: files.id });
     await db.insert(exportsTbl).values({ projectId: p.row.id, revision: p.revision, kind: ext, fileId: f.id });

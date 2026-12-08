@@ -16,7 +16,14 @@ export interface Sheet { file: string; scale: number; vb: [number, number, numbe
 
 export function layoutSvg(P: Project, bom: BomRow[]): string {
   const p = P.pos.pwr, hx = RC + HUB_W / 2, geo = panelGeo(P);
-  let s = outletNote(P) + drawEnclosure(hasRail(P), geo) + hubIds(P).map((h) => drawHub(P, h)).join('') + drawPower(P) + P.eps.filter((e) => e.type === 'outlet').map((e) => drawOutlet(e)).join('');
+  const panel = outletNote(P) + drawEnclosure(hasRail(P), geo) + hubIds(P).map((h) => drawHub(P, h)).join('') + drawPower(P) + P.eps.filter((e) => e.type === 'outlet').map((e) => drawOutlet(e)).join('');
+  return panel + layoutCallouts(P, bom);
+}
+
+/** The numbered balloons and leaders of the layout sheet. */
+export function layoutCallouts(P: Project, bom: BomRow[]): string {
+  const p = P.pos.pwr, hx = RC + HUB_W / 2, geo = panelGeo(P);
+  let s = '';
   const { placed } = layoutPower(powerOf(P)), strip = placed.filter((q) => isStrip(q.part.kind));
   const pts: [string | number, number, number, 'L' | 'R'][] = [
     [numFor(bom, geo.bom.enclosure[0]), 2, 260, 'L'], [numFor(bom, 'G3X3WH6'), 350, Math.round(geo.h * 0.581), 'R'], [numFor(bom, 'C3WH6'), 350, 40, 'R'],

@@ -45,3 +45,6 @@ button:disabled{opacity:.45;cursor:default}
 .choices{display:flex;gap:8px}.choices button{flex:1}.choices button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .top p.required{color:#ff7b6b;font-weight:600}
 .work{height:calc(100vh - 156px)}
+/* the status text changes while you work: give it its own line so it can never re-wrap the toolbar and shift the drawing */
+.top .acts #status{flex-basis:100%;text-align:right;height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.work{height:calc(100vh - 184px)}

@@ -11,6 +11,7 @@ export * from './bom';
 export * from './draw';
 export * from './sheets';
 export * from './dimensions';
+export * from './dxfExport';
 export * from './validate';
 export * from './versioning';
 export * from './import/index';

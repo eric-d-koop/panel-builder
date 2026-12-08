@@ -50,7 +50,7 @@ describe('API on real Postgres (PGlite)', () => {
     const z = await call('GET', `/api/projects/${id}/export.zip?date=2026-12-04`); expect(z.status).toBe(200);
     const rev = z.headers.get('x-revision'); expect(+rev!).toBeGreaterThanOrEqual(2);
     const files = unzipSync(new Uint8Array(await z.arrayBuffer()));
-    expect(Object.keys(files).sort()).toEqual(['bom.csv', 'lv-panel-1-wiring.png', 'lv-panel-1-wiring.svg', 'lv-panel-2-layout.png', 'lv-panel-2-layout.svg', 'lv-panel-3-detail-a.png', 'lv-panel-3-detail-a.svg', 'lv-panel-4-bom.png', 'lv-panel-4-bom.svg', 'lv-panel-5-dimensions.png', 'lv-panel-5-dimensions.svg']);
+    expect(Object.keys(files).sort()).toEqual(['bom.csv', 'lv-panel-1-wiring.png', 'lv-panel-1-wiring.svg', 'lv-panel-2-layout.png', 'lv-panel-2-layout.svg', 'lv-panel-3-detail-a.png', 'lv-panel-3-detail-a.svg', 'lv-panel-4-bom.png', 'lv-panel-4-bom.svg', 'lv-panel-5-dimensions.png', 'lv-panel-5-dimensions.svg', 'lv-panel.dxf']);
     expect(Array.from(files['lv-panel-1-wiring.png'].slice(1, 4))).toEqual([80, 78, 71]);
     const svgText = new TextDecoder().decode(files['lv-panel-1-wiring.svg']);
     expect(svgText.match(/@font-face/g)).toHaveLength(5); expect(svgText).toContain('base64,AAEAAA'); // TrueType data present

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  drawPanel, terms, wireColor, colorHex, isCord, isNet, autoColor, alignEps, computeBom, bomCsv, validate, DEFAULT_DOOR_AMPS,
+  drawPanel, terms, wireColor, colorHex, isCord, isNet, autoColor, alignEps, computeBom, bomCsv, buildDxf, validate, DEFAULT_DOOR_AMPS,
   MANUAL, panelGeo, ringNote, railSlot, underHubs, setDoorOptions, HUB_H, addDoor, removeEndpoint, hubOfDoor, hubIds, hubName, powerLength, powerOf, layoutPower, orphanedByPower, powerTerminals, type PowerConfig, type PowerItem, EP_W, OUT_W, epH, epLeft, COL_R, wirePath, type Project, type Endpoint,
 } from '@panel/core';
 import { persist, clone } from './store';
@@ -198,6 +198,7 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
           <button aria-pressed={configPower} onClick={() => { setConfigPower(!configPower); setSel(null); setPending(null); }}>Power supply</button>
           <button onClick={addDoorWithHub}>Add door</button><button onClick={addNet}>Add network endpoint</button>
           <button onClick={() => run('png')} disabled={!!busy}>Export PNGs</button><button onClick={() => run('svg')} disabled={!!busy}>Export SVGs</button>
+          <button onClick={() => save('lv-panel.dxf', buildDxf(P, new Date().toISOString().slice(0, 10)), 'application/dxf')}>Export DXF</button>
           <button onClick={() => save('bom.csv', bomCsv(computeBom(P)), 'text/csv')}>BOM CSV</button>
         </div>
       </header>

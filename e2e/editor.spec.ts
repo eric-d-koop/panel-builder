@@ -59,6 +59,29 @@ test('SVG export carries its own fonts', async ({ page }) => {
   await page.screenshot({ path: 'out/svg-export.png' });
 });
 
+test('DXF export downloads one file with the layers', async ({ page }) => {
+  await page.goto('http://localhost:5173');
+  const dl = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export DXF' }).click();
+  const d = await dl; expect(d.suggestedFilename()).toBe('lv-panel.dxf');
+  const { readFileSync } = await import('node:fs');
+  const text = readFileSync((await d.path())!, 'utf8');
+  for (const s of ['AC1009', 'WIRE-BLUE', 'DOOR_HUB_1', 'POWER_SUPPLY', 'EOF']) expect(text).toContain(s);
+});
+
+test('status changes never move the drawing', async ({ page }) => {
+  await page.goto('http://localhost:5173');
+  const at = async () => (await page.locator('svg.paper').boundingBox())!.y;
+  for (const width of [1280, 1360, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.reload();
+    const before = await at();
+    await page.getByRole('button', { name: 'Show direct lines' }).or(page.getByRole('button', { name: 'Clean up wiring' })).click();
+    await expect(page.locator('#status')).toHaveText('Saved in this browser');
+    expect(await at(), `at ${width}px`).toBeCloseTo(before, 0);
+  }
+});
+
 test('PNG export produces 5 downloads', async ({ page }) => {
   await page.goto('http://localhost:5173');
   const names: string[] = [];

@@ -45,9 +45,10 @@ function merge(marks: Mark[], side: 'min' | 'max'): Mark[] {
 }
 
 /** The dimension sheet: positions measured from the top and left edges of the enclosure, plus overall sizes. */
-export function dimensionSheet(P: Project): { inner: string; vb: [number, number, number, number] } {
+export function dimensionSheet(P: Project): { inner: string; annotations: string; vb: [number, number, number, number] } {
   const geo = panelGeo(P), H = geo.h, cfg = powerOf(P), { placed, length } = layoutPower(cfg), rail = hasRail(P);
-  let s = drawEnclosure(rail, geo) + hubIds(P).map((h) => drawHub(P, h)).join('') + drawPower(P) + P.eps.filter((e) => e.type === 'outlet').map((e) => drawOutlet(e)).join('');
+  const panel = drawEnclosure(rail, geo) + hubIds(P).map((h) => drawHub(P, h)).join('') + drawPower(P) + P.eps.filter((e) => e.type === 'outlet').map((e) => drawOutlet(e)).join('');
+  let s = ''; // dimension lines, labels and the sizes table
 
   /* vertical positions, measured down from the top edge: devices on the left, mounting hardware on the right */
   const hubLeft = RC - HUB_W / 2;
@@ -122,5 +123,5 @@ export function dimensionSheet(P: Project): { inner: string; vb: [number, number
   if (geo.size === '28') s += text(tx, ny + 12, '28 in panel: duct and rail positions are approximate (no manufacturer drawing).', { fill: '#c0392b', size: 8.5 });
 
   const bottom = ny + 22;
-  return { inner: s, vb: [-185, -112, 680, bottom + 112] };
+  return { inner: panel + s, annotations: s, vb: [-185, -112, 680, bottom + 112] };
 }
