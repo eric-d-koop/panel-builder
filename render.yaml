@@ -1,8 +1,9 @@
 # FREE-TIER BLUEPRINT. Render free web service only (free tier has no background workers, so jobs run in-process
 # via in-process inside the web service). Neon free Postgres (also stores uploads/exports), Clerk free tier.
 # Render Blueprint: web service + background worker. Secrets are set in the Render dashboard (sync: false).
-previews:
-  generation: automatic
+# PR preview environments are left off: they may require a paid Render plan. To enable, add:
+# previews:
+#   generation: automatic
 services:
   - type: web
     name: panel-builder-web
@@ -12,7 +13,7 @@ services:
     startCommand: npm run start -w apps/api
     healthCheckPath: /healthz
     envVars:
+      - { key: NODE_VERSION, value: "24" }
       - { key: DATABASE_URL, sync: false }          # Neon POOLED connection string
-      - { key: DATABASE_URL_DIRECT, sync: false }   # Neon direct string, migrations only
       - { key: CLERK_SECRET_KEY, sync: false }
       - { key: CLERK_PUBLISHABLE_KEY, sync: false }
