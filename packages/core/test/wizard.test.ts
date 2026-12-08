@@ -9,7 +9,8 @@ const cases: [PanelSize, number][] = [['28', 1], ['28', 2], ['42', 1], ['42', 2]
 describe('wizard', () => {
   it('2 doors reproduces the reference project wiring and parts', () => {
     const p = wizardProject({ size: '42', doors: 2 });
-    expect(pairs(p.wires)).toEqual(pairs(ref().wires));
+    // identical to the reference, except the cord uses the right-hand outlet
+    expect(pairs(p.wires)).toEqual(pairs(ref().wires.map((w) => (w.b === 'out1:r0' ? { ...w, b: 'out2:r0' } : w))));
     expect(computeBom(p).map((r) => [r.pn, r.qty])).toEqual(computeBom(ref()).map((r) => [r.pn, r.qty]));
     expect(wizardPower(2).items.map((i) => [i.part, i.t])).toEqual(standardPower().items.map((i) => [i.part, i.t]));
   });
@@ -38,6 +39,24 @@ describe('wizard', () => {
     expect(trg).toHaveLength(doors * 2);
     expect(trg.every((w) => w.color === 'Brown')).toBe(true);
     expect(p.wires.some((w) => w.color === 'White')).toBe(false);
+  });
+  it.each(cases)('%s inch, %i door(s): lock feeds blue; triggers stay right of the hubs; cord clears the door wiring', (size, doors) => {
+    const p = wizardProject({ size, doors }), T = terms(p), R = routes(p, T);
+    const com = p.wires.filter((w) => /^hub\d+:t1$/.test(w.b));
+    expect(com.map((w) => w.color)).toEqual(Array(doors).fill('Blue'));
+    for (const w of p.wires.filter((x) => /^hub\d+:t0$/.test(x.b))) {
+      const xs = R[w.id].map((q) => q[0]);
+      expect(Math.min(...xs)).toBeGreaterThanOrEqual(T[w.b].x); // never goes left of the NO terminal
+      expect(Math.min(...R[w.id].map((q) => q[1]))).toBeGreaterThan(84); // never up into the top duct
+    }
+    const cord = R[p.wires.find((w) => w.a === 'pwr:ac')!.id];
+    const doorWires = p.wires.filter((w) => /^door\d/.test(w.a) || /^door\d/.test(w.b));
+    const crosses = (a: number[], b: number[], c: number[], d: number[]) => {
+      const side = (p1: number[], p2: number[], q: number[]) => Math.sign((p2[0] - p1[0]) * (q[1] - p1[1]) - (p2[1] - p1[1]) * (q[0] - p1[0]));
+      return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+    };
+    const hits = doorWires.filter((w) => R[w.id].slice(1).some((q, i) => cord.slice(1).some((r, j) => crosses(R[w.id][i], q, cord[j], r))));
+    expect(hits.map((w) => w.id)).toEqual([]);
   });
   it('28 inch: EN2800 parts, one duct stick, 2 doors maximum', () => {
     const p = wizardProject({ size: '28', doors: 2 }), bom = computeBom(p);

@@ -56,6 +56,8 @@ export function routes(P: Project, T: TermMap): Record<string, Pt[]> {
       if (k === 'field') side = fSide(t);
       else if (isField(o)) side = fSide(o);
       else if (t.dev === 'pwr' && /^(p|bat)/.test(t.key)) side = 'L';
+      // a hub terminal wired to the power assembly uses the same duct as that end, so it never crosses over the top
+      else if (isHub(t.dev) && o.dev === 'pwr') side = o.x < RC ? 'L' : 'R';
       else side = t.x < RC ? 'L' : 'R';
       if (t.dev !== 'pwr' && /^p\d$/.test(t.key)) side = 'L';
       ends.push({ w, t, k, side, other: o });
@@ -70,8 +72,10 @@ export function routes(P: Project, T: TermMap): Record<string, Pt[]> {
   }
   for (const g of Object.values(groups)) {
     g.sort((p, q) => (p.side === 'L' ? p.t.x - q.t.x : q.t.x - p.t.x));
+    // right-going channels sit above the left-going ones of the same row, so the two never join up visually
+    const above = g[0].side === 'R' && g[0].k === 'top' ? (groups[`${g[0].t.dev}|top|L`]?.length ?? 0) + 0.5 : 0;
     g.forEach((e, i) => {
-      if (e.k === 'top') e.cy = P.pos[e.t.dev] - 3 - i * 2.2;
+      if (e.k === 'top') e.cy = P.pos[e.t.dev] - 3 - (above + i) * 2.2;
       else if (e.k === 'bot') e.cy = P.pos[e.t.dev] + HUB_H + 3 + i * 2.2;
       else e.cy = e.t.y + i * 2.6;
     });

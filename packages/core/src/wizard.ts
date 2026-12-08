@@ -46,12 +46,14 @@ export function wizardProject({ size, doors, names = [] }: WizardInput): Project
       [t(fuse, 1), `${hub}:t1`], [t(trg, 0), `${hub}:t0`], [`${door}:d2`, t(trg, 1)],
     );
   }
-  wires.push(['pwr:s0', t(0, 0)], ['pwr:s2', t(doors, 0)], ['pwr:bt0', 'pwr:bat+'], ['pwr:bt1', 'pwr:bat-'], ['pwr:ac', 'out1:r0']);
+  // the cord uses the right-hand outlet, so it stays clear of the door wiring on the left
+  wires.push(['pwr:s0', t(0, 0)], ['pwr:s2', t(doors, 0)], ['pwr:bt0', 'pwr:bat+'], ['pwr:bt1', 'pwr:bat-'], ['pwr:ac', 'out2:r0']);
   const triggers = new Set(Array.from({ length: doors }, (_, i) => [t(2 * doors + i, 0), t(2 * doors + i, 1)]).flat());
   const isTrigger = (ref: string) => triggers.has(ref);
+  const isLockCom = (ref: string) => /^hub\d+:t1$/.test(ref); // LOCK dry COM feed
   P.wires = wires.map(([a, b], i): Wire => ({ id: 'w' + (i + 1), a, b, 
     // trigger signal wires are brown, as in the reference project (the click-to-wire suggestion is white, which prints faintly)
-    color: isTrigger(a) || isTrigger(b) ? 'Brown' : autoColor(P, a, b) }));
+    color: isTrigger(a) || isTrigger(b) ? 'Brown' : isLockCom(a) || isLockCom(b) ? 'Blue' : autoColor(P, a, b) }));
   P.n = wires.length + 1;
   return P;
 }
