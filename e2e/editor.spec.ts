@@ -130,10 +130,18 @@ test('door continuous power toggle removes and restores the power terminals', as
   await page.goto('http://localhost:5173');
   await page.locator('[data-ep="door1"] rect').first().dispatchEvent('pointerdown', { bubbles: true });
   await page.locator('svg.paper').dispatchEvent('pointerup', { bubbles: true });
-  await page.getByRole('button', { name: 'No', exact: true }).click();
+  await page.getByRole('group', { name: 'Needs continuous power' }).getByRole('button', { name: 'No' }).click();
   await expect(page.locator('[data-t="door1:d0"]')).toHaveCount(0);
   await expect(page.locator('[data-ep="door1"]')).not.toContainText('Power +');
   await expect(page.getByText('19 wires')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByText('21 wires')).toBeVisible();
+
+  await page.locator('[data-ep="door1"] rect').first().dispatchEvent('pointerdown', { bubbles: true });
+  await page.locator('svg.paper').dispatchEvent('pointerup', { bubbles: true });
+  const strip = page.locator('[data-t^="pwr:k"]');
+  await expect(strip).toHaveCount(12);
+  await page.getByRole('group', { name: 'Trigger needs power' }).getByRole('button', { name: 'No' }).click();
+  await expect(strip).toHaveCount(10); // one TRG terminal fewer
+  await expect(page.locator('[data-ep="door1"]')).not.toContainText('+24V');
 });

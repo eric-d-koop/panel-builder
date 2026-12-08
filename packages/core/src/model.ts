@@ -33,7 +33,7 @@ export const colorHex = (n: string) => (COLORS.find((c) => c[0] === n) || COLORS
 export const DOOR_T = ['Power + (continuous)', 'Power − (continuous)', 'Trigger in 1 (+24V)', 'Trigger in 2', 'Reader (PoE)'];
 export const epLeft = (e: Endpoint) => e.x + EP_W / 2 < PW / 2;
 /** A door's terminals, top to bottom. Keys never change; the two power terminals can be switched off. */
-export const doorRows = (e: Endpoint) => DOOR_T.map((name, i) => ({ key: 'd' + i, name })).filter((r) => e.continuous !== false || (r.key !== 'd0' && r.key !== 'd1'));
+export const doorRows = (e: Endpoint) => DOOR_T.map((name, i) => ({ key: 'd' + i, name: i === 2 && e.triggerPower === false ? 'Trigger in 1' : name })).filter((r) => e.continuous !== false || (r.key !== 'd0' && r.key !== 'd1'));
 export const epH = (e: Endpoint) => (e.type === 'outlet' ? OUT_H : e.type === 'door' ? 14 + doorRows(e).length * 11 : 25);
 export const hubName = (id: string) => 'Door Hub ' + id.slice(3);
 export const epType = (P: Project, dev: string) => P.eps.find((x) => x.id === dev)?.type ?? null;

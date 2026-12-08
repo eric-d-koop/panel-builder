@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { ProjectSchema, wizardProject, wizardPower, standardPower, validate, computeBom, terms, routes, wiresOverForeignTerminals, buildSheets, doorKey, hubIds, addDoor, panelGeo, layoutPower, emptyProject, epH, autoColor, HUB_H, type PanelSize } from '../src/index';
+import { ProjectSchema, wizardProject, standardPower, validate, computeBom, terms, routes, wiresOverForeignTerminals, buildSheets, doorKey, hubIds, addDoor, panelGeo, layoutPower, emptyProject, epH, autoColor, HUB_H, type PanelSize } from '../src/index';
 
 const ref = () => ProjectSchema.parse(JSON.parse(readFileSync('data/reference-project.json', 'utf8')));
 const pairs = (w: { a: string; b: string }[]) => w.map((x) => [x.a, x.b].sort().join(' ~ ')).sort();
@@ -12,7 +12,7 @@ describe('wizard', () => {
     // identical to the reference, except the cord uses the right-hand outlet
     expect(pairs(p.wires)).toEqual(pairs(ref().wires.map((w) => (w.b === 'out1:r0' ? { ...w, b: 'out2:r0' } : w))));
     expect(computeBom(p).map((r) => [r.pn, r.qty])).toEqual(computeBom(ref()).map((r) => [r.pn, r.qty]));
-    expect(wizardPower(2).items.map((i) => [i.part, i.t])).toEqual(standardPower().items.map((i) => [i.part, i.t]));
+    expect(p.power!.items.map((i) => [i.part, i.t])).toEqual(standardPower().items.map((i) => [i.part, i.t]));
   });
   it.each(cases)('%s inch, %i door(s): complete, clean, on the rail, nothing crossing a terminal', (size, doors) => {
     const p = ProjectSchema.parse(wizardProject({ size, doors })), T = terms(p), geo = panelGeo(p);

@@ -3,6 +3,7 @@ export * from './power';
 export * from './model';
 export * from './doors';
 export * from './rail';
+export * from './circuits';
 export * from './panel';
 export * from './wizard';
 export * from './route';

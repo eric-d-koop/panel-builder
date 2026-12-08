@@ -56,10 +56,10 @@ export function validate(P: Project, T: TermMap = terms(P)): Issue[] {
     return relays.map((r) => ({ relay: r, feeds: partners(r.id.replace(/t(\d+)$/, (_, n) => 't' + (Math.floor(+n / 3) * 3 + 1))) }));
   });
   for (const e of doors) {
-    const relayPath = e.continuous === false ? viaRelay(e.id) : [];
+    const relayPath = e.continuous === false && e.triggerPower !== false ? viaRelay(e.id) : [];
     if (doorAmps(e) > RELAY_AMPS + 1e-9) for (const { relay } of relayPath)
       out.push({ id: `relay-${e.id}`, rule: 'relay-overload', severity: 'warning', term: relay.id, message: `${e.name} draws ${doorAmps(e)} A through ${relay.devName} · ${relay.name}, rated ${RELAY_AMPS} A.`, hint: 'Give the door continuous power and use the hub contact only as the trigger, or add an external relay.' });
-    const src = e.continuous === false ? relayPath.flatMap((r) => r.feeds) : fedBy(e.id); if (!src.length) continue;
+    const src = e.continuous === false ? relayPath.flatMap((r) => r.feeds) : fedBy(e.id); if (!src.length) continue; // a dry trigger with no continuous power draws nothing from us
     total += doorAmps(e);
     for (const t of src) { const g = fuseName(t); if (g) { const x = (perFuse[g] ??= { amps: 0, names: [] }); x.amps += doorAmps(e); x.names.push(e.name); } }
   }
@@ -68,7 +68,7 @@ export function validate(P: Project, T: TermMap = terms(P)): Issue[] {
   if (powerOf(P).items.some((i) => i.part === 'ups') && total > UPS_OUTPUT_AMPS + 1e-9)
     out.push({ id: 'ups-overload', rule: 'ups-overload', severity: 'warning', message: `Total 24 V door load is ${total.toFixed(2)} A, above the UPS output of ${UPS_OUTPUT_AMPS} A.` });
   // a door's relay contacts wired straight to a hub relay carry the door load; the hub relays are rated 1 A
-  for (const e of doors) for (const k of ['d2', 'd3']) for (const w of P.wires) {
+  for (const e of doors.filter((d) => d.triggerPower !== false)) for (const k of ['d2', 'd3']) for (const w of P.wires) {
     if (w.a !== `${e.id}:${k}` && w.b !== `${e.id}:${k}`) continue;
     const o = other(w, `${e.id}:${k}`), g = o && hubGroup(o);
     if (g && RELAY_GROUPS.includes(g) && doorAmps(e) > RELAY_AMPS + 1e-9)

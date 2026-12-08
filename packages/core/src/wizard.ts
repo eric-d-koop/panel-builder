@@ -1,60 +1,43 @@
 import type { Project, Wire } from './schema';
 import { panelGeo, type PanelSize } from './panel';
-import { setBridge, layoutPower, type PowerConfig } from './power';
+import { layoutPower, type PowerConfig } from './power';
 import { alignEps, autoColor, epH, COL_L } from './model';
 import { emptyProject } from './doors';
+import { wireDoors } from './circuits';
 
-export interface WizardInput { size: PanelSize; doors: number; names?: string[]; /** per door; default true */ continuous?: boolean[] }
+export interface WizardInput { size: PanelSize; doors: number; names?: string[]; /** per door; default true */ continuous?: boolean[]; /** per door; default true */ triggerPower?: boolean[] }
 
-/** UPS kit with one fuse, 0 V and trigger terminal per door; all fuses jumpered together, all negatives jumpered together. */
-export function wizardPower(doors: number): PowerConfig {
-  const parts = ['bracket', 'battery', 'ups', ...Array(doors).fill('fuse'), ...Array(doors).fill('bk'), ...Array(doors).fill('og'), 'cover', 'bracket'];
-  // built directly so terminal numbers run 0.. along the strip, matching the standard kit
-  let t = 0;
-  const items = parts.map((part, i) => ({ id: 'p' + i, part, ...(['fuse', 'bk', 'og'].includes(part) ? { t: t++ } : {}) }));
-  let c: PowerConfig = { items, bridges: [], next: items.length };
-  if (doors > 1) for (const [part, color] of [['fuse', 'red'], ['bk', 'gray']] as const) {
-    const run = c.items.filter((i) => i.part === part);
-    c = setBridge(c, run[0].id, run[run.length - 1].id, color);
-  }
-  return c;
-}
+/** The UPS and battery between end brackets; wireDoors adds the terminal strip the doors need. */
+const upsKit = (): PowerConfig => ({ items: [{ id: 'b1', part: 'bracket' }, { id: 'bat', part: 'battery' }, { id: 'ups', part: 'ups' }, { id: 'b2', part: 'bracket' }], bridges: [], next: 0 });
 
 /** A complete, wired panel following the reference project's pattern for each door. Everything stays editable. */
-export function wizardProject({ size, doors, names = [], continuous = [] }: WizardInput): Project {
+export function wizardProject({ size, doors, names = [], continuous = [], triggerPower = [] }: WizardInput): Project {
   const geo = panelGeo({ size });
   if (!Number.isInteger(doors) || doors < 1 || doors > geo.maxDoors) throw new Error(`A ${size} inch panel takes 1 to ${geo.maxDoors} doors`);
   const P = emptyProject(size);
-  P.power = wizardPower(doors);
-  // door boxes sit centred beside the power assembly, and never below the wire duct, so each wire runs straight in
-  const GAP = 23, heights = Array.from({ length: doors }, (_, i) => epH({ id: '', type: 'door', name: '', x: 0, y: 0, continuous: continuous[i] !== false }));
-  const stack = heights.reduce((m, h) => m + h, 0) + (doors - 1) * GAP;
-  const middle = P.pos.pwr + layoutPower(P.power).length / 2;
-  let doorY = Math.round(Math.min(middle - stack / 2, geo.ductBottom - 8 - stack));
+  P.power = upsKit();
+  const ids = Array.from({ length: doors }, (_, i) => 'door' + (i + 1));
   P.eps.push({ id: 'net1', type: 'net', name: 'Network switch', x: COL_L, y: 142 });
-  for (let i = 1; i <= doors; i++) {
-    P.pos['hub' + i] = 105 + (i - 1) * 151;
-    P.eps.push({ id: 'door' + i, type: 'door', hub: 'hub' + i, name: names[i - 1]?.trim() || 'Door ' + i, x: COL_L, y: doorY, ...(continuous[i - 1] === false ? { continuous: false } : {}) });
-    doorY += heights[i - 1] + GAP;
-  }
+  ids.forEach((id, i) => {
+    P.pos['hub' + (i + 1)] = 105 + i * 151;
+    P.eps.push({ id, type: 'door', hub: 'hub' + (i + 1), name: names[i]?.trim() || 'Door ' + (i + 1), x: COL_L, y: 600 + i * 90,
+      ...(continuous[i] === false ? { continuous: false } : {}), ...(triggerPower[i] === false ? { triggerPower: false } : {}) });
+  });
+  P.n = 1;
+  wireDoors(P, ids);
+
+  // door boxes sit centred beside the power assembly, and never below the wire duct, so each wire runs straight in
+  const boxes = ids.map((id) => P.eps.find((e) => e.id === id)!), GAP = 23;
+  const stack = boxes.reduce((m, e) => m + epH(e), 0) + (doors - 1) * GAP;
+  let y = Math.round(Math.min(P.pos.pwr + layoutPower(P.power!).length / 2 - stack / 2, geo.ductBottom - 8 - stack));
+  for (const e of boxes) { e.y = y; y += epH(e) + GAP; }
   alignEps(P);
 
-  const wires: [string, string][] = [];
-  const t = (block: number, side: 0 | 1) => `pwr:k${2 * block + side}`; // blocks: fuses 0.., negatives doors.., triggers 2*doors..
-  for (let i = 0; i < doors; i++) {
-    const hub = 'hub' + (i + 1), door = 'door' + (i + 1), fuse = i, neg = doors + i, trg = 2 * doors + i;
-    wires.push(
-      ['net1:port', `${hub}:p0`], [`${door}:d4`, `${hub}:p1`],
-      ...(continuous[i] === false ? [] : [[t(fuse, 1), `${door}:d0`], [`${door}:d1`, t(neg, 1)]] as [string, string][]),
-      [`${door}:d3`, t(neg, 1)],
-      [t(fuse, 1), `${hub}:t1`], [t(trg, 0), `${hub}:t0`], [`${door}:d2`, t(trg, 1)],
-    );
-  }
-  // the cord uses the right-hand outlet, so it stays clear of the door wiring on the left
-  wires.push(['pwr:s0', t(0, 0)], ['pwr:s2', t(doors, 0)], ['pwr:bt0', 'pwr:bat+'], ['pwr:bt1', 'pwr:bat-'], ['pwr:ac', 'out2:r0']);
-  const isLockCom = (ref: string) => /^hub\d+:t1$/.test(ref); // LOCK dry COM feed
-  P.wires = wires.map(([a, b], i): Wire => ({ id: 'w' + (i + 1), a, b, 
-    color: isLockCom(a) || isLockCom(b) ? 'Blue' : autoColor(P, a, b) }));
-  P.n = wires.length + 1;
+  const rest: [string, string][] = [
+    ...ids.flatMap((id, i): [string, string][] => [['net1:port', `hub${i + 1}:p0`], [`${id}:d4`, `hub${i + 1}:p1`]]),
+    // the cord uses the right-hand outlet, so it stays clear of the door wiring on the left
+    ['pwr:bt0', 'pwr:bat+'], ['pwr:bt1', 'pwr:bat-'], ['pwr:ac', 'out2:r0'],
+  ];
+  P.wires.push(...rest.map(([a, b]): Wire => ({ id: 'w' + P.n++, a, b, color: autoColor(P, a, b) })));
   return P;
 }

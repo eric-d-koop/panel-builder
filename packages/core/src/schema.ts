@@ -20,6 +20,8 @@ export const EndpointSchema = z.object({
   v2: z.boolean().optional(),
   /** Door needs continuous power (default yes). When false it has no Power + / Power − terminals. */
   continuous: z.boolean().optional(),
+  /** Trigger input needs +24 V from the panel (default yes). When false it is a dry pair wired to the hub's LOCK NO / COM. */
+  triggerPower: z.boolean().optional(),
   /** The Door Hub added with this door. */
   hub: z.string().optional(),
   /** Door load in amps (strike/maglock). Defaults to DEFAULT_DOOR_AMPS when absent. */
