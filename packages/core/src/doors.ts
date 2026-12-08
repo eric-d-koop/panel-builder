@@ -1,6 +1,7 @@
 import type { Project, Endpoint } from './schema';
 import { HUB_H, COL_R, hubIds, powerLength, epH, epLeft, alignEps } from './model';
 import { panelGeo, type PanelSize } from './panel';
+import { RAIL_GAP, underHubs, powerIsDocked } from './rail';
 import { emptyPower } from './power';
 
 /** A new panel: enclosure and wire duct, plus the two by-others receptacles at the bottom. */
@@ -21,7 +22,7 @@ export function hubOfDoor(P: Project, door: Endpoint): string | null {
   return id && id in P.pos ? id : null;
 }
 
-const GAP = 25; // room for the wiring channels above and below a hub
+const GAP = RAIL_GAP;
 /** First free position on the rail for a hub, top down. Null when it does not fit. */
 export function freeHubSlot(P: Project): number | null {
   const taken = hubIds(P).map((h) => [P.pos[h], P.pos[h] + HUB_H]);
@@ -37,7 +38,14 @@ export function freeHubSlot(P: Project): number | null {
 export function addDoor(P: Project): string | null {
   const geo = panelGeo(P);
   if (geo.size === '28' && hubIds(P).length >= geo.maxDoors) return null;
-  const y = freeHubSlot(P);
+  // when the power assembly is following the hubs, the new hub goes under the last one and the assembly moves down
+  let y: number | null = null;
+  const len = powerLength(P);
+  if (len && powerIsDocked(P)) {
+    const at = underHubs(P) ?? 105, below = at + HUB_H + GAP;
+    if (below + len <= geo.rail.y + geo.rail.h) { y = at; P.pos.pwr = below; }
+  }
+  y ??= freeHubSlot(P);
   if (y === null) return null;
   let h = 1; while (`hub${h}` in P.pos) h++;
   const id = 'ep' + P.n++;
@@ -53,7 +61,12 @@ export function removeEndpoint(P: Project, id: string) {
   const e = P.eps.find((x) => x.id === id); if (!e) return;
   const gone = [id];
   const hub = e.type === 'door' ? hubOfDoor(P, e) : null;
-  if (hub) { gone.push(hub); delete P.pos[hub]; }
+  if (hub) {
+    const follow = powerLength(P) > 0 && powerIsDocked(P);
+    gone.push(hub); delete P.pos[hub];
+    const y = underHubs(P);
+    if (follow && y !== null) P.pos.pwr = y;
+  }
   const hit = (ref: string) => gone.includes(ref.split(':')[0]);
   P.eps = P.eps.filter((x) => x.id !== id);
   P.wires = P.wires.filter((w) => !hit(w.a) && !hit(w.b));

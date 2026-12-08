@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   drawPanel, terms, wireColor, colorHex, isCord, isNet, autoColor, alignEps, computeBom, bomCsv, validate, DEFAULT_DOOR_AMPS,
-  MANUAL, panelGeo, railSlot, setDoorOptions, HUB_H, addDoor, removeEndpoint, hubOfDoor, hubIds, hubName, powerLength, powerOf, layoutPower, orphanedByPower, powerTerminals, type PowerConfig, type PowerItem, EP_W, OUT_W, epH, epLeft, COL_R, wirePath, type Project, type Endpoint,
+  MANUAL, panelGeo, railSlot, underHubs, setDoorOptions, HUB_H, addDoor, removeEndpoint, hubOfDoor, hubIds, hubName, powerLength, powerOf, layoutPower, orphanedByPower, powerTerminals, type PowerConfig, type PowerItem, EP_W, OUT_W, epH, epLeft, COL_R, wirePath, type Project, type Endpoint,
 } from '@panel/core';
 import { persist, clone } from './store';
 import type { Api } from './api';
@@ -154,7 +154,10 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
 
   /** Apply a power-assembly edit. Wires on removed terminals are listed first and only dropped if confirmed. */
   const applyPower = (next: PowerConfig) => {
-    const length = layoutPower(next).length, slot = length ? railSlot(P, 'pwr', P.pos.pwr, length) : P.pos.pwr;
+    const length = layoutPower(next).length;
+    // a newly added assembly goes right under the hubs; an existing one stays where it is
+    const wanted = layoutPower(powerOf(P)).length ? P.pos.pwr : underHubs(P) ?? P.pos.pwr;
+    const slot = length ? railSlot(P, 'pwr', wanted, length) : P.pos.pwr;
     if (slot === null) { alert('That does not fit on the rail without overlapping a Door Hub.'); return; }
     const orphans = orphanedByPower(P.wires, next);
     if (orphans.length) {

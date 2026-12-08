@@ -2,8 +2,19 @@ import type { Project } from './schema';
 import { panelGeo } from './panel';
 import { HUB_H, hubIds, powerLength } from './model';
 
-/** Smallest clearance between two devices on the rail. */
-export const RAIL_GAP = 10;
+/** Smallest clearance between two devices on the rail: room for the wiring channels above and below a hub. */
+export const RAIL_GAP = 25;
+
+/** The position directly under the last hub, or null when there are no hubs. */
+export function underHubs(P: Project): number | null {
+  const hubs = hubIds(P);
+  return hubs.length ? Math.max(...hubs.map((h) => P.pos[h])) + HUB_H + RAIL_GAP : null;
+}
+/** True when the power assembly is following the hubs (directly under them, or there are none yet). */
+export function powerIsDocked(P: Project): boolean {
+  const y = underHubs(P);
+  return y === null || Math.abs(P.pos.pwr - y) < 0.6;
+}
 
 /**
  * Where `dev` can sit: the position nearest `wanted` that stays on the rail and overlaps nothing else.

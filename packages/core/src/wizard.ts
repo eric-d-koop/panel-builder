@@ -4,6 +4,7 @@ import { layoutPower, type PowerConfig } from './power';
 import { alignEps, autoColor, epH, COL_L } from './model';
 import { emptyProject } from './doors';
 import { wireDoors } from './circuits';
+import { underHubs } from './rail';
 
 export interface WizardInput { size: PanelSize; doors: number; names?: string[]; /** per door; default true */ continuous?: boolean[]; /** per door; default true */ triggerPower?: boolean[] }
 
@@ -23,6 +24,7 @@ export function wizardProject({ size, doors, names = [], continuous = [], trigge
     P.eps.push({ id, type: 'door', hub: 'hub' + (i + 1), name: names[i]?.trim() || 'Door ' + (i + 1), x: COL_L, y: 600 + i * 90,
       ...(continuous[i] === false ? { continuous: false } : {}), ...(triggerPower[i] === false ? { triggerPower: false } : {}) });
   });
+  P.pos.pwr = underHubs(P)!; // the power assembly sits right under the hubs
   P.n = 1;
   wireDoors(P, ids);
 
