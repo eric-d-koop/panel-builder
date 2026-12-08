@@ -1,5 +1,6 @@
 import type { Project, TermMap } from './schema';
 import { terms, epType, block } from './model';
+import { powerOf, powerTerminals, layoutPower } from './power';
 
 export const DEFAULT_DOOR_AMPS = 0.25;
 export const UPS_OUTPUT_AMPS = 5, FUSE_AMPS = 2, RELAY_AMPS = 1;
@@ -9,16 +10,15 @@ export type Severity = 'warning' | 'info';
 export interface Issue { id: string; rule: string; severity: Severity; message: string; hint?: string; wire?: string; term?: string }
 
 const hubGroup = (t: { dev: string; key: string }) => (t.dev.startsWith('hub') ? block('ua-hub-door').terminals.find((x) => x.key === t.key)?.group : undefined);
-const pwrGroup = (t: { dev: string; key: string }) => (t.dev === 'pwr' ? block('phoenix-power-assembly').terminals.find((x) => x.key === t.key)?.group : undefined);
 const RELAY_GROUPS = ['lock_dry', 'lock_12v', 'aux_door_op', 'aux_siren'];
 const POWERED_OUT = ['lock_12v', 'aux_siren', 'out_12v'];
-/** +24 V sources: fused outputs and UPS output +. */
-const isPlus24 = (t: { dev: string; key: string }) => { const g = pwrGroup(t); return g === 'F1' || g === 'F2' || (g === 'ups_output' && ['s0', 's1'].includes(t.key)); };
-/** 0 V: negative terminals and UPS output −. */
-const isZeroV = (t: { dev: string; key: string }) => { const g = pwrGroup(t); return !!g && (g.startsWith('0V') || (g === 'ups_output' && ['s2', 's3'].includes(t.key))); };
-
 /** Live validation. Warnings only, never blockers (spec 5.7). */
 export function validate(P: Project, T: TermMap = terms(P)): Issue[] {
+  const pwr = new Map(powerTerminals(powerOf(P)).map((t) => [t.key, t]));
+  const pt = (t: { dev: string; key: string }) => (t.dev === 'pwr' ? pwr.get(t.key) : undefined);
+  const isPlus24 = (t: { dev: string; key: string }) => pt(t)?.role === '+24';
+  const isZeroV = (t: { dev: string; key: string }) => pt(t)?.role === '0V';
+  const fuseName = (t: { dev: string; key: string }) => { const x = pt(t); return x && x.key.startsWith('k') && x.role === '+24' ? x.group : null; };
   const out: Issue[] = [];
   const name = (t: { devName: string; name: string }) => `${t.devName} · ${t.name}`;
   for (const w of P.wires) {
@@ -50,11 +50,11 @@ export function validate(P: Project, T: TermMap = terms(P)): Issue[] {
   for (const e of doors) {
     const src = fedBy(e.id); if (!src.length) continue;
     total += doorAmps(e);
-    for (const t of src) { const g = pwrGroup(t); if (g === 'F1' || g === 'F2') { const x = (perFuse[g] ??= { amps: 0, names: [] }); x.amps += doorAmps(e); x.names.push(e.name); } }
+    for (const t of src) { const g = fuseName(t); if (g) { const x = (perFuse[g] ??= { amps: 0, names: [] }); x.amps += doorAmps(e); x.names.push(e.name); } }
   }
   for (const [g, x] of Object.entries(perFuse)) if (x.amps > FUSE_AMPS + 1e-9)
     out.push({ id: `fuse-${g}`, rule: 'fuse-overload', severity: 'warning', message: `${g} feeds ${x.amps.toFixed(2)} A (${x.names.join(', ')}) but its fuse is ${FUSE_AMPS} A.`, hint: 'Move a door to the other fuse or use a larger fuse.' });
-  if (total > UPS_OUTPUT_AMPS + 1e-9)
+  if (powerOf(P).items.some((i) => i.part === 'ups') && total > UPS_OUTPUT_AMPS + 1e-9)
     out.push({ id: 'ups-overload', rule: 'ups-overload', severity: 'warning', message: `Total 24 V door load is ${total.toFixed(2)} A, above the UPS output of ${UPS_OUTPUT_AMPS} A.` });
   // a door's relay contacts wired straight to a hub relay carry the door load; the hub relays are rated 1 A
   for (const e of doors) for (const k of ['d2', 'd3']) for (const w of P.wires) {
@@ -64,7 +64,8 @@ export function validate(P: Project, T: TermMap = terms(P)): Issue[] {
       out.push({ id: `relay-${w.id}`, rule: 'relay-overload', severity: 'warning', wire: w.id, message: `${e.name} draws ${doorAmps(e)} A through ${o.devName} · ${o.name}, rated ${RELAY_AMPS} A.`, hint: 'Switch the load with an external relay and use the hub contact only as the trigger.' });
   }
   // completeness
-  if (T['pwr:ac'] && !count['pwr:ac']) out.push({ id: 'ac-unwired', rule: 'ups-ac-unwired', severity: 'warning', term: 'pwr:ac', message: 'UPS AC in is not wired to an outlet.' });
+  for (const t of pwr.values()) if (t.role === 'ac' && !count['pwr:' + t.key]) out.push({ id: 'ac-unwired-' + t.key, rule: 'ups-ac-unwired', severity: 'warning', term: 'pwr:' + t.key, message: 'Power supply AC in is not wired to an outlet.' });
+  for (const q of layoutPower(powerOf(P)).placed) if (q.part.kind === 'fuse' && q.item.fuse === false) out.push({ id: 'nofuse-' + q.item.id, rule: 'fuse-missing', severity: 'warning', term: `pwr:k${2 * (q.item.t ?? 0)}`, message: `${q.label} fuse terminal has no fuse.` });
   for (const e of P.eps) if (e.type === 'door' && !count[`${e.id}:d4`]) out.push({ id: `rdr-${e.id}`, rule: 'door-without-reader', severity: 'warning', term: `${e.id}:d4`, message: `${e.name} has no reader (PoE) connection.` });
   return out;
 }

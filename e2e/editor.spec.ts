@@ -98,3 +98,36 @@ test.describe('block editor', () => {
     await expect(page.getByText(/Scale set: .* 40 mm/)).toBeVisible();
   });
 });
+
+test('power supply configurator: add, jumper, remove with wires, undo, persists', async ({ page }) => {
+  await page.goto('http://localhost:5173'); await page.evaluate(() => localStorage.clear()); await page.reload();
+  await page.getByRole('button', { name: 'Power supply', exact: true }).click();
+  await expect(page.getByText(/Length 17[01]\.\d mm/)).toBeVisible();
+  await page.getByRole('button', { name: '+ Fuse terminal UT 4-HESI' }).click();
+  await expect(page.locator('[data-t="pwr:k12"]')).toHaveCount(1);
+
+  // removing a wired terminal asks first; declining changes nothing
+  page.once('dialog', (d) => d.dismiss());
+  await page.getByRole('button', { name: 'Remove Feed-through UT 4 orange 6' }).click();
+  await expect(page.getByText('21 wires')).toBeVisible();
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Remove Feed-through UT 4 orange 6' }).click();
+  await expect(page.getByText('19 wires')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('21 wires')).toBeVisible();
+
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await expect(page.getByText('Nothing on the rail yet.')).toBeVisible();
+  await expect(page.locator('[data-t^="pwr:"]')).toHaveCount(0);
+
+  await page.getByRole('button', { name: '+ Fuse terminal UT 4-HESI' }).click();
+  await page.getByRole('button', { name: '+ Fuse terminal UT 4-HESI' }).click();
+  await page.getByLabel('Jumper from terminal 1 to 2').selectOption('red');
+  await page.getByRole('button', { name: '+ Custom part…' }).click();
+  await page.locator('#cp').fill('PS-1'); await page.getByRole('button', { name: 'Add to rail' }).click();
+  await expect(page.locator('[data-t$="-ac"]')).toHaveCount(1);
+  await expect(page.locator('#status')).toHaveText('Saved in this browser');
+  await page.reload();
+  await expect(page.locator('[data-t$="-ac"]')).toHaveCount(1);
+});

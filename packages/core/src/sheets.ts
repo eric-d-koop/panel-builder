@@ -2,6 +2,7 @@ import type { Project } from './schema';
 import { computeBom, type BomRow } from './bom';
 import { drawEnclosure, drawHub, drawPower, drawOutlet, drawPanel, esc } from './draw';
 import { RC, VB, HUB_W } from './model';
+import { powerOf, layoutPower, isStrip, FUSE_PART, BRIDGE_PARTS } from './power';
 
 const RED = '#c0392b';
 const balloon = (x: number, y: number, n: string | number, r = 7.5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${RED}" stroke-width="1"/><text x="${x}" y="${y + r * .4}" font-size="${r * 1.13}" font-weight="700" fill="${RED}" text-anchor="middle">${n}</text>`;
@@ -13,10 +14,15 @@ export interface Sheet { file: string; scale: number; vb: [number, number, numbe
 export function layoutSvg(P: Project, bom: BomRow[]): string {
   const p = P.pos.pwr, hx = RC + HUB_W / 2;
   let s = drawEnclosure() + drawHub(P, 'hub1') + drawHub(P, 'hub2') + drawPower(P) + P.eps.filter((e) => e.type === 'outlet').map((e) => drawOutlet(e)).join('');
+  const { placed } = layoutPower(powerOf(P)), strip = placed.filter((q) => isStrip(q.part.kind));
   const pts: [string | number, number, number, 'L' | 'R'][] = [
     [numFor(bom, 'EN4280'), 2, 260, 'L'], [numFor(bom, 'G3X3WH6'), 350, 620, 'R'], [numFor(bom, 'C3WH6'), 350, 40, 'R'],
     [numFor(bom, '0801733'), RC + 17, 1000, 'R'], [numFor(bom, 'UA-Hub-Door'), hx, P.pos.hub1 + 40, 'R'], [numFor(bom, 'UA-Hub-Door'), hx, P.pos.hub2 + 40, 'R'],
-    [numFor(bom, '1359613'), 253, p + 92, 'R'], [numFor(bom, '1394729'), 251.5, p + 30, 'R'], ['A', 156.75, p + 146, 'L'],
+    ...placed.flatMap((q): [string | number, number, number, 'L' | 'R'][] =>
+      q.part.kind === 'ups' ? [[numFor(bom, q.part.pn), 253, p + q.start + 33.6, 'R']]
+        : q.part.kind === 'battery' ? [[numFor(bom, q.part.pn), 251.5, p + q.start + 23.6, 'R']]
+          : q.part.kind === 'psu' ? [[numFor(bom, q.part.pn), 214, p + q.start + q.part.width / 2, 'R']] : []),
+    ...(strip.length ? [['A', 156.75, p + (strip[0].start + strip[strip.length - 1].end) / 2 + 1, 'L'] as [string, number, number, 'L']] : []),
   ];
   for (const side of ['L', 'R'] as const) {
     const g = pts.filter((q) => q[3] === side).sort((a, b) => a[2] - b[2]);
@@ -32,64 +38,100 @@ export function layoutSvg(P: Project, bom: BomRow[]): string {
   return s;
 }
 
-export function detailSvg(P: Project, bom: BomRow[], x0: number, y0: number, W: number): { svg: string; h: number } {
-  const k = 4;
-  const names = ['door1', 'door2'].map((id, i) => esc(P.eps.find((e) => e.id === id)?.name ?? 'Door ' + (i + 1)));
-  type Part = [string, number, string?, number?];
-  const parts: Part[] = [['clip', 5.15], ['brk', 14], ['hesi', 6.2, 'F1', 0], ['hesi', 6.2, 'F2', 1], ['ut', 6.2, '0V', 0], ['ut', 6.2, '0V', 1], ['og', 6.2, 'TRG', 0], ['og', 6.2, 'TRG', 1], ['dut', 2.2], ['clip', 5.15]];
-  const total = parts.reduce((m, p) => m + p[1], 0) * k;
+/** Strip numbers each door is wired to, e.g. door1 -> [1, 3, 5]. Door names never go on the terminals. */
+export function doorKey(P: Project): { name: string; nos: number[] }[] {
+  const noByKey = new Map<string, number>();
+  for (const q of layoutPower(powerOf(P)).placed) if (q.no) for (const k of [2 * (q.item.t ?? 0), 2 * (q.item.t ?? 0) + 1]) noByKey.set('pwr:k' + k, q.no);
+  return P.eps.filter((e) => e.type === 'door').map((e) => {
+    const nos = new Set<number>();
+    for (const w of P.wires) for (const [mine, other] of [[w.a, w.b], [w.b, w.a]]) if (mine.startsWith(e.id + ':') && noByKey.has(other)) nos.add(noByKey.get(other)!);
+    return { name: e.name, nos: [...nos].sort((a, b) => a - b) };
+  }).filter((d) => d.nos.length);
+}
+
+export function detailSvg(P: Project, bom: BomRow[], x0: number, y0: number, W: number): { svg: string; h: number; w: number } {
+  const k = 4, cfg = powerOf(P), { placed } = layoutPower(cfg);
+  // a break symbol stands in for each run of supply / battery bodies
+  type D = { kind: 'clip' | 'brk' | 'hesi' | 'ut' | 'og' | 'dut'; w: number; q?: (typeof placed)[number]; name?: string };
+  const parts: D[] = [];
+  for (const q of placed) {
+    const kd = q.part.kind;
+    if (kd === 'ups' || kd === 'battery' || kd === 'psu') {
+      const last = parts[parts.length - 1], name = kd === 'ups' ? 'UPS' : kd === 'psu' ? 'PSU' : 'BAT';
+      if (last?.kind === 'brk') { if (name === 'UPS') last.name = name; } else parts.push({ kind: 'brk', w: 14, name });
+    } else parts.push({ kind: kd === 'bracket' ? 'clip' : kd === 'cover' ? 'dut' : kd === 'fuse' ? 'hesi' : q.part.color === 'og' ? 'og' : 'ut', w: q.part.width, q });
+  }
+  const total = parts.reduce((m, p) => m + p.w, 0) * k;
+  W = Math.max(W, total + 60);
   const cy = y0 + 64 + 34 * k;
-  let x = x0 + (W - total) / 2, s = '', num = 1;
-  const tg: Record<string, [number, number][]> = {};
-  const add = (key: string | number, px: number, py: number) => { (tg[key] = tg[key] || []).push([px, py]); };
-  const N = { clip: numFor(bom, '3022276'), hesi: numFor(bom, '3046032'), fuse: numFor(bom, '0477002.MXP'), ut: numFor(bom, '3045143'), og: numFor(bom, '3045101'), dut: numFor(bom, '3047028'), red: numFor(bom, '3030336'), gy: numFor(bom, '3032237') };
+  let x = x0 + (W - total) / 2, s = '';
+  const targets: { n: string | number; px: number; py: number; by?: number }[] = [];
+  const seen = new Set<string>();
+  /** one balloon per part number */
+  const mark = (pn: string, px: number, py: number) => { if (!seen.has(pn)) { seen.add(pn); targets.push({ n: numFor(bom, pn), px, py }); } };
   s += `<rect x="${x0 + 10}" y="${cy - 17.5 * k}" width="${W - 20}" height="${35 * k}" fill="#dde1e5" stroke="#8d949a" stroke-width=".6"/><rect x="${x0 + 10}" y="${cy - 17.5 * k}" width="${W - 20}" height="${5 * k}" fill="#c3c8cd"/><rect x="${x0 + 10}" y="${cy + 12.5 * k}" width="${W - 20}" height="${5 * k}" fill="#c3c8cd"/>`;
-  const groupX: Record<string, number[]> = {};
-  let fuseT: [number, number] | null = null, brkX = 0, clipSeen = false;
-  for (const [kind, w, label, door] of parts) {
-    const pw = w * k, cxp = x + pw / 2;
+  const center: Record<string, number> = {};
+  const hesiCount: Record<string, number> = {};
+  let fuseT: [number, number] | null = null, brkX: number | null = null;
+  const groups: { kind: string; xs: number[] }[] = [];
+  for (const d of parts) {
+    const pw = d.w * k, cxp = x + pw / 2, kind = d.kind;
     if (kind === 'brk') {
-      s += `<rect x="${x}" y="${cy - 19 * k}" width="${pw}" height="${38 * k}" fill="#eef0f2"/><path d="M${x + 6} ${cy - 19 * k}l-5 10 10 8 -5 10" fill="none" stroke="#5b6268" stroke-width=".8"/><path d="M${x + pw - 6} ${cy - 19 * k}l-5 10 10 8 -5 10" fill="none" stroke="#5b6268" stroke-width=".8"/><text x="${cxp}" y="${cy + 30}" font-size="6" fill="#5b6268" text-anchor="middle">UPS</text>`;
-      brkX = cxp; x += pw; continue;
+      s += `<rect x="${x}" y="${cy - 19 * k}" width="${pw}" height="${38 * k}" fill="#eef0f2"/><path d="M${x + 6} ${cy - 19 * k}l-5 10 10 8 -5 10" fill="none" stroke="#5b6268" stroke-width=".8"/><path d="M${x + pw - 6} ${cy - 19 * k}l-5 10 10 8 -5 10" fill="none" stroke="#5b6268" stroke-width=".8"/><text x="${cxp}" y="${cy + 30}" font-size="6" fill="#5b6268" text-anchor="middle">${d.name}</text>`;
+      brkX ??= cxp; x += pw; groups.push({ kind: 'gap', xs: [] }); continue;
     }
-    const up = kind === 'hesi' ? 34 : kind === 'clip' ? 24.3 : 25, dn = kind === 'hesi' ? 24 : kind === 'clip' ? 24.3 : 22.7;
+    const q = d.q!, up = kind === 'hesi' ? 34 : kind === 'clip' ? 24.3 : 25, dn = kind === 'hesi' ? 24 : kind === 'clip' ? 24.3 : 22.7;
     const top = cy - up * k, bot = cy + dn * k;
     const fill = kind === 'og' ? '#e07a1f' : kind === 'clip' ? '#a3a9ae' : kind === 'dut' ? '#8f9499' : '#2a2c2f';
     s += `<rect x="${x}" y="${top}" width="${pw}" height="${bot - top}" rx="1.5" fill="${fill}" stroke="${kind === 'og' ? '#8a4408' : '#111'}" stroke-width=".7"/>`;
-    if (kind === 'clip') { if (!clipSeen) { add(N.clip, cxp, bot - 10); clipSeen = true; } s += `<rect x="${x + 4}" y="${top + 14}" width="${pw - 8}" height="40" fill="#c9cdd1"/><rect x="${x + 4}" y="${bot - 54}" width="${pw - 8}" height="40" fill="#c9cdd1"/>`; }
-    if (kind === 'dut') add(N.dut, cxp, bot - 6);
-    if (['hesi', 'ut', 'og'].includes(kind)) {
+    if (kind === 'clip') { mark(q.part.pn, cxp, bot - 10); s += `<rect x="${x + 4}" y="${top + 14}" width="${pw - 8}" height="40" fill="#c9cdd1"/><rect x="${x + 4}" y="${bot - 54}" width="${pw - 8}" height="40" fill="#c9cdd1"/>`; }
+    if (kind === 'dut') mark(q.part.pn, cxp, bot - 6);
+    if (kind === 'hesi' || kind === 'ut' || kind === 'og') {
       for (const sy of [top + 22, bot - 22]) s += `<circle cx="${cxp}" cy="${sy}" r="8" fill="#cfd3d7" stroke="#55595e" stroke-width=".6"/><line x1="${cxp - 5}" y1="${sy + 5}" x2="${cxp + 5}" y2="${sy - 5}" stroke="#2b2f33" stroke-width="1.6"/>`;
-      if (kind === 'hesi') { s += `<rect x="${x + 3}" y="${top + 36}" width="${pw - 6}" height="58" rx="2" fill="#3e4247" stroke="#111" stroke-width=".5"/><rect x="${cxp - 3}" y="${top + 48}" width="6" height="30" rx="1" fill="#e9e3c9"/>`; if (door === 1) add(N.hesi, cxp, bot - 4); if (door === 0) fuseT = [x + 3, top + 63]; }
-      if (kind === 'ut' && door === 0) add(N.ut, cxp, bot - 4);
-      if (kind === 'og' && door === 0) add(N.og, cxp, bot - 4);
-      s += `<text x="${cxp}" y="${cy + 34}" font-size="9" font-weight="700" fill="#fff" text-anchor="middle">${label}</text>`;
-      s += `<text x="${cxp}" y="${top - 8}" font-size="10" font-weight="700" fill="#15181b" text-anchor="middle">${num++}</text>`;
-      (groupX[kind] = groupX[kind] || []).push(cxp);
-    }
+      if (kind === 'hesi') {
+        s += `<rect x="${x + 3}" y="${top + 36}" width="${pw - 6}" height="58" rx="2" fill="#3e4247" stroke="#111" stroke-width=".5"/>`;
+        if (q.item.fuse !== false) { s += `<rect x="${cxp - 3}" y="${top + 48}" width="6" height="30" rx="1" fill="#e9e3c9"/>`; fuseT ??= [x + 3, top + 63]; }
+        // the fuse terminal balloon points at the second one when there are two (reference layout)
+        hesiCount[q.part.pn] = (hesiCount[q.part.pn] ?? 0) + 1;
+        const same = parts.filter((o) => o.q?.part.pn === q.part.pn).length;
+        if (hesiCount[q.part.pn] === Math.min(2, same)) mark(q.part.pn, cxp, bot - 4);
+      } else mark(q.part.pn, cxp, bot - 4);
+      s += `<text x="${cxp}" y="${cy + 34}" font-size="9" font-weight="700" fill="#fff" text-anchor="middle">${esc(q.label)}</text>`;
+      s += `<text x="${cxp}" y="${top - 8}" font-size="10" font-weight="700" fill="#15181b" text-anchor="middle">${q.no}</text>`;
+      center[q.item.id] = cxp;
+      const last = groups[groups.length - 1];
+      if (last?.kind === kind) last.xs.push(cxp); else groups.push({ kind, xs: [cxp] });
+    } else groups.push({ kind: 'gap', xs: [] });
     x += pw;
   }
-  const g = (kind: string, t: string, c: string) => { const xs = groupX[kind]; s += `<text x="${(xs[0] + xs[1]) / 2}" y="${cy - 34 * k - 26}" font-size="7.4" font-weight="700" fill="${c}" text-anchor="middle">${t}</text>`; };
-  g('hesi', 'Fused +24V', '#15181b'); g('ut', 'Negative', '#15181b'); g('og', 'Unlock signal', '#b8480a');
-  const [h0, h1] = groupX.hesi, [u0, u1] = groupX.ut;
-  s += `<rect x="${h0 - 6}" y="${cy - 7}" width="${h1 - h0 + 12}" height="10" rx="2" fill="#d6332b" stroke="#8f1a14" stroke-width=".6"/><rect x="${u0 - 6}" y="${cy - 7}" width="${u1 - u0 + 12}" height="10" rx="2" fill="#bfc3c7" stroke="#6a7076" stroke-width=".6"/>`;
-  add(N.red, (h0 + h1) / 2, cy + 3); add(N.gy, (u0 + u1) / 2, cy + 3);
-  const list: { n: string | number; px: number; py: number; by?: number }[] = [];
-  for (const [n, arr] of Object.entries(tg)) arr.forEach(([px, py]) => list.push({ n, px, py }));
-  list.sort((a, b) => a.px - b.px);
-  const row0 = cy + 24 * k + 22, rows: typeof list[] = [[], []];
-  for (const p of list) {
-    let r = rows.findIndex((rw) => !rw.length || p.px - rw[rw.length - 1].px >= 17);
-    if (r < 0) r = 1;
-    rows[r].push(p); p.by = row0 + r * 20;
+  const CAPTION: Record<string, [string, string]> = { hesi: ['Fused +24V', '#15181b'], ut: ['Negative', '#15181b'], og: ['Unlock signal', '#b8480a'] };
+  for (const g of groups) if (g.xs.length) {
+    const labels = parts.filter((d) => d.kind === g.kind && d.q && g.xs.includes(center[d.q.item.id])).map((d) => d.q!.label);
+    if (g.kind === 'ut' && !labels.every((l) => /0\s*v|neg/i.test(l))) continue; // only call it negative if it is
+    const [t, color] = CAPTION[g.kind];
+    s += `<text x="${(g.xs[0] + g.xs[g.xs.length - 1]) / 2}" y="${cy - 34 * k - 26}" font-size="7.4" font-weight="700" fill="${color}" text-anchor="middle">${t}</text>`;
   }
-  for (const p of list) s += `<path d="M${p.px} ${p.py}V${p.by! - 7.5}" fill="none" stroke="${RED}" stroke-width=".7"/><circle cx="${p.px}" cy="${p.py}" r="1.6" fill="${RED}"/>` + balloon(p.px, p.by!, p.n);
-  if (fuseT) s += `<path d="M${brkX + 7.5} ${fuseT[1]}H${fuseT[0] + 4}" fill="none" stroke="${RED}" stroke-width=".7"/><circle cx="${fuseT[0] + 4}" cy="${fuseT[1]}" r="1.6" fill="${RED}"/>` + balloon(brkX, fuseT[1], N.fuse);
-  const by = row0 + 20 + 22;
-  s += `<text x="${x0 + 14}" y="${by}" font-size="7.4" fill="#15181b"><tspan font-weight="700">1 · 3 · 5</tspan>  ${names[0]}</text>`;
-  s += `<text x="${x0 + 14}" y="${by + 12}" font-size="7.4" fill="#15181b"><tspan font-weight="700">2 · 4 · 6</tspan>  ${names[1]}</text>`;
-  const h = by + 22 - y0;
-  return { h, svg: `<rect x="${x0}" y="${y0}" width="${W}" height="${h}" fill="#ffffff" stroke="#15181b" stroke-width=".8"/>` + viewTitle(x0 + 10, y0 + 20, 'DETAIL A — DIN RAIL TERMINAL STRIP') + s + `<text x="${x0 + W - 10}" y="${y0 + 20}" font-size="7" fill="#5b6268" text-anchor="end">enlarged 4×</text>` };
+  for (const color of ['red', 'gray'] as const) for (const b of cfg.bridges.filter((q) => q.part === color)) {
+    const a = center[b.a], c = center[b.b]; if (a === undefined || c === undefined) continue;
+    s += `<rect x="${a - 6}" y="${cy - 7}" width="${c - a + 12}" height="10" rx="2" fill="${color === 'red' ? '#d6332b' : '#bfc3c7'}" stroke="${color === 'red' ? '#8f1a14' : '#6a7076'}" stroke-width=".6"/>`;
+    mark(BRIDGE_PARTS[color].pn, (a + c) / 2, cy + 3);
+  }
+  targets.sort((a, b) => a.px - b.px);
+  const row0 = cy + 24 * k + 22, rows: typeof targets[] = [[], []];
+  for (const t of targets) {
+    let r = rows.findIndex((rw) => !rw.length || t.px - rw[rw.length - 1].px >= 17);
+    if (r < 0) r = 1;
+    rows[r].push(t); t.by = row0 + r * 20;
+  }
+  for (const t of targets) s += `<path d="M${t.px} ${t.py}V${t.by! - 7.5}" fill="none" stroke="${RED}" stroke-width=".7"/><circle cx="${t.px}" cy="${t.py}" r="1.6" fill="${RED}"/>` + balloon(t.px, t.by!, t.n);
+  if (fuseT) {
+    const bx = brkX ?? fuseT[0] - 30;
+    s += `<path d="M${bx + 7.5} ${fuseT[1]}H${fuseT[0] + 4}" fill="none" stroke="${RED}" stroke-width=".7"/><circle cx="${fuseT[0] + 4}" cy="${fuseT[1]}" r="1.6" fill="${RED}"/>` + balloon(bx, fuseT[1], numFor(bom, FUSE_PART.pn));
+  }
+  const by = row0 + 20 + 22, keys = doorKey(P);
+  keys.forEach((d, i) => { s += `<text x="${x0 + 14}" y="${by + i * 12}" font-size="7.4" fill="#15181b"><tspan font-weight="700">${d.nos.join(' · ')}</tspan>  ${esc(d.name)}</text>`; });
+  const h = by + Math.max(2, keys.length) * 12 - 2 - y0;
+  return { h, w: W, svg: `<rect x="${x0}" y="${y0}" width="${W}" height="${h}" fill="#ffffff" stroke="#15181b" stroke-width=".8"/>` + viewTitle(x0 + 10, y0 + 20, 'DETAIL A — DIN RAIL TERMINAL STRIP') + s + `<text x="${x0 + W - 10}" y="${y0 + 20}" font-size="7" fill="#5b6268" text-anchor="end">enlarged 4×</text>` };
 }
 
 export function tableSvg(bom: BomRow[], x0: number, y0: number, W: number): { svg: string; h: number } {
@@ -121,7 +163,7 @@ export function buildSheets(P: Project, date: string, title = 'Low Voltage Panel
   return [
     { file: 'lv-panel-1-wiring.png', scale: 3, vb: [VB.x, VB.y - 44, VB.w, VB.h + 44], inner: head(VB.x + 12, VB.y - 20, 'Wiring') + drawPanel(P) },
     { file: 'lv-panel-2-layout.png', scale: 3, vb: [-44, -64, 450, 1150], inner: head(-32, -40, 'Panel layout') + layoutSvg(P, bom) },
-    { file: 'lv-panel-3-detail-a.png', scale: 5, vb: [-12, -12, 494, det.h + 24], inner: det.svg },
+    { file: 'lv-panel-3-detail-a.png', scale: 5, vb: [-12, -12, det.w + 24, det.h + 24], inner: det.svg },
     { file: 'lv-panel-4-bom.png', scale: 5, vb: [-12, -12, 494, tb.h + 24], inner: tb.svg },
   ];
 }

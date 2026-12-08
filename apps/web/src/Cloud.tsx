@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { alignEps, ProjectSchema, type Project } from '@panel/core';
+import { alignEps, emptyPower, ProjectSchema, type Project } from '@panel/core';
 import { ApiError, type Api } from './api';
 import { loadInitial } from './store';
 import { Tool, type Storage } from './App';
 import ref from '../../../data/starter-project.json';
 
 const parse = (d: unknown) => { const p = ProjectSchema.parse(JSON.parse(JSON.stringify(d))); alignEps(p); return p; };
-const blankProject = (): Project => parse({ ...ref, eps: ref.eps.filter((e) => e.type === 'outlet'), wires: [], labels: {}, n: 1 });
+const blankProject = (): Project => parse({ ...ref, eps: ref.eps.filter((e) => e.type === 'outlet'), wires: [], labels: {}, n: 1, power: emptyPower() });
 
 /** Saves are serialised so each one builds on the revision the previous one created. After a conflict nothing more is sent. */
 function createStorage(api: Api, id: string, start: number, onRevision: (n: number) => void, onConflict: (m: string) => void): Storage & { revision: () => number } {

@@ -1,10 +1,11 @@
 import type { Project } from './schema';
 import { HUBS, RAIL } from './model';
+import { powerOf, layoutPower, FUSE_PART, BRIDGE_PARTS } from './power';
 
 export interface BomLine { qty: number; manufacturer: string; pn: string; desc: string }
 export interface BomRow extends BomLine { n: number }
 
-const LC = 'Littelfuse', PX = 'Phoenix Contact';
+const PX = 'Phoenix Contact';
 /** BOM rules per block (spec 5.5). Infrastructure first, then placements in rail order. */
 const INFRA: BomLine[] = [
   { qty: 1, manufacturer: 'Legrand On-Q', pn: 'EN4280', desc: '42 in enclosure, no cover' },
@@ -15,24 +16,36 @@ const INFRA: BomLine[] = [
   { qty: 1, manufacturer: PX, pn: '0801733', desc: `DIN rail NS 35/7,5 PERF 2000MM (cut to ${RAIL.h} mm)` },
 ];
 const HUB: BomLine[] = [{ qty: 1, manufacturer: 'Ubiquiti', pn: 'UA-Hub-Door', desc: 'UniFi Access Door Hub' }];
-const POWER: BomLine[] = [
-  { qty: 1, manufacturer: PX, pn: '1359613', desc: 'TRIO3-UPS/1AC/24DC/5 UPS with power supply' },
-  { qty: 1, manufacturer: PX, pn: '1394729', desc: 'TRIO-BAT/PB/24DC/1.2AH battery module' },
-  { qty: 2, manufacturer: PX, pn: '3046032', desc: 'UT 4-HESI (5X20) fuse terminal block (F1, F2)' },
-  { qty: 2, manufacturer: LC, pn: '0477002.MXP', desc: 'Fuse 5 x 20 mm ceramic, 2 A slow-blow (Digi-Key F2987-ND)' },
-  { qty: 2, manufacturer: PX, pn: '3045143', desc: 'UT 4 BK feed-through terminal (0V)' },
-  { qty: 2, manufacturer: PX, pn: '3045101', desc: 'UT 4 OG feed-through terminal (TRG)' },
-  { qty: 1, manufacturer: PX, pn: '3047028', desc: 'D-UT 2,5/10 end cover' },
-  { qty: 2, manufacturer: PX, pn: '3022276', desc: 'CLIPFIX 35-5 end bracket' },
-  { qty: 1, manufacturer: PX, pn: '3030336', desc: 'FBS 2-6 plug-in bridge, red (F1-F2)' },
-  { qty: 1, manufacturer: PX, pn: '3032237', desc: 'FBS 2-6 GY plug-in bridge, gray (0V)' },
-];
+
+/** Power assembly lines in a fixed catalog order (so balloon numbers do not shuffle when parts are reordered). */
+function powerLines(P: Project): BomLine[] {
+  const cfg = powerOf(P), { placed } = layoutPower(cfg), out: BomLine[] = [];
+  const add = (x: { manufacturer: string; pn: string; desc: string }, desc = x.desc) => {
+    const hit = out.find((l) => l.pn === x.pn); if (hit) hit.qty++; else out.push({ qty: 1, manufacturer: x.manufacturer, pn: x.pn, desc });
+  };
+  const of = (id: string) => placed.filter((q) => q.item.part === id);
+  const withLabels = (id: string) => { const list = of(id); if (!list.length) return; const labels = [...new Set(list.map((q) => q.label).filter(Boolean))].join(', '); for (const q of list) add(q.part, labels ? `${q.part.desc} (${labels})` : q.part.desc); };
+  for (const q of of('ups')) add(q.part);
+  for (const q of of('battery')) add(q.part);
+  withLabels('fuse');
+  for (const q of placed) if (q.part.kind === 'fuse' && q.item.fuse !== false) add(FUSE_PART);
+  withLabels('bk'); withLabels('og');
+  for (const q of of('cover')) add(q.part);
+  for (const q of of('bracket')) add(q.part);
+  for (const color of ['red', 'gray'] as const) for (const b of cfg.bridges.filter((x) => x.part === color)) {
+    const labels = [b.a, b.b].map((id) => placed.find((q) => q.item.id === id)?.label ?? '');
+    const same = labels[0] === labels[1];
+    add(BRIDGE_PARTS[color], `${BRIDGE_PARTS[color].desc} (${same ? labels[0] : labels.join('-')})`);
+  }
+  for (const q of of('custom')) add(q.part);
+  return out;
+}
 
 /** Computed, never typed. Quantities aggregate by part number; outlets are "by others" and excluded. */
 export function computeBom(P: Project): BomRow[] {
   const lines: BomLine[] = [...INFRA];
   for (const h of HUBS) if (h in P.pos) lines.push(...HUB);
-  if ('pwr' in P.pos) lines.push(...POWER);
+  if ('pwr' in P.pos) lines.push(...powerLines(P));
   const rows: BomRow[] = [];
   for (const l of lines) {
     const hit = rows.find((r) => r.pn === l.pn);

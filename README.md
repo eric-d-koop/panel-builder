@@ -7,6 +7,7 @@ Design, wire and document low-voltage control panels. Geometry in millimetres, S
 |---|---|
 | Core (`packages/core`): terminals, colour rules, duct routing (no wire over an unconnected terminal), BOM, SVG sheets, PNG | Done, tested vs. reference project |
 | Editor (`apps/web`): rail drag, click-to-wire, wire list, recolour, labels, undo/redo, autosave, PNG/SVG/CSV export, live Checks panel | Done, Playwright-tested |
+| Power supply configurator (`power.ts`): add, remove, reorder parts, jumpers, fuses, custom parts; BOM, Detail A and checks follow | Done, tested |
 | Validation (`validate.ts`) | Done except over-current and mixed-gauge (need data; see QUESTIONS.md) |
 | Versioning (`versioning.ts`): diff, orphaned wires, never re-maps | Done; used by API and block editor |
 | Revisions (`revisions.ts` + API): append-only, stale tab gets 409 | Done; API race-tested on real Postgres (PGlite) |

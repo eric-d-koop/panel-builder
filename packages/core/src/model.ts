@@ -2,6 +2,7 @@ import type { Block, Project, Term, TermMap, Endpoint } from './schema';
 import geometry from '../../../data/panel-geometry.json';
 import blocksJson from '../../../data/blocks.json';
 import { BlockSchema } from './schema';
+import { powerOf, powerTerminals, layoutPower } from './power';
 
 export const GEO = geometry;
 export const BLOCKS: Block[] = (blocksJson as unknown[]).map((b) => BlockSchema.parse(b));
@@ -13,7 +14,8 @@ export const RAIL = geometry.rails[0];
 export const RC = RAIL.x + RAIL.w / 2;
 export const VB = { x: -230, y: -20, w: 850, h: 1110 };
 export const PLUG = 24, OUT_W = 114, OUT_H = 12, EP_W = 170, COL_GAP = 8;
-export const HUB_W = 174.9, HUB_H = 126, PWR_L = 170.95;
+export const HUB_W = 174.9, HUB_H = 126;
+export const powerLength = (P: Project) => layoutPower(powerOf(P)).length;
 export const COL_L = -EP_W - 30, COL_R = PW + 30;
 export const HUBS = ['hub1', 'hub2'];
 
@@ -36,12 +38,12 @@ export function terms(P: Project): TermMap {
   const add = (dev: string, devName: string, key: string, name: string, x: number, y: number) => {
     T[dev + ':' + key] = { id: dev + ':' + key, dev, devName, key, name, x, y } as Term;
   };
-  const hub = block('ua-hub-door'), pwr = block('phoenix-power-assembly');
+  const hub = block('ua-hub-door');
   for (const h of HUBS) {
     const X0 = RC - HUB_W / 2, Y0 = P.pos[h];
     for (const t of hub.terminals) add(h, hubName(h), t.key, t.name, X0 + t.x, Y0 + t.y);
   }
-  for (const t of pwr.terminals) add('pwr', 'TRIO UPS assembly', t.key, t.name, RC + t.x, P.pos.pwr + t.y);
+  for (const t of powerTerminals(powerOf(P))) add('pwr', powerOf(P).items.some((i) => i.part === 'ups') ? 'TRIO UPS assembly' : 'Power assembly', t.key, t.name, RC + t.x, P.pos.pwr + t.y);
   for (const e of P.eps) {
     if (e.type === 'outlet') { add(e.id, e.name, 'r0', 'Receptacle 1', e.x + 34, e.y); add(e.id, e.name, 'r1', 'Receptacle 2', e.x + 80, e.y); continue; }
     const px = epLeft(e) ? e.x + EP_W - 4 : e.x + 4;
@@ -52,7 +54,7 @@ export function terms(P: Project): TermMap {
 }
 
 export const isCord = (P: Project, w: { a: string; b: string }, T: TermMap) =>
-  [T[w.a], T[w.b]].some((t) => t && (t.id === 'pwr:ac' || epType(P, t.dev) === 'outlet'));
+  [T[w.a], T[w.b]].some((t) => t && ((t.dev === 'pwr' && /(^|-)ac$/.test(t.key)) || epType(P, t.dev) === 'outlet'));
 export const isNet = (P: Project, w: { a: string; b: string }, T: TermMap) =>
   [T[w.a], T[w.b]].some((t) => t && (epType(P, t.dev) === 'net' || /PoE|^Port$/.test(t.name)));
 

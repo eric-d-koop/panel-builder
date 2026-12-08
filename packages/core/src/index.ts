@@ -1,4 +1,5 @@
 export * from './schema';
+export * from './power';
 export * from './model';
 export * from './route';
 export * from './bom';

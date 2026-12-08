@@ -35,3 +35,8 @@ td input{min-height:32px;padding:2px 6px}
 .banner{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 20px;background:#4a1c14;border-bottom:1px solid #ff7b6b}
 .history{max-height:220px;overflow:auto;padding:0 20px;border-bottom:1px solid var(--line)}.loading{padding:40px;text-align:center}
 .signin{display:grid;place-items:center;gap:16px;padding:40px}
+.adds{display:flex;flex-wrap:wrap;gap:6px}.adds button{font-size:14px;min-height:34px;padding:0 10px}fieldset{border:1px solid var(--line);border-radius:8px;margin-top:10px}
+.parts{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}.parts li{border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.part{display:flex;gap:4px;align-items:center}.part span{flex:1}.part small{display:block;color:var(--mute);font-size:12px}.part button{min-height:32px;min-width:32px;padding:0}
+.partopts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}.partopts input:not([type]){width:80px;min-height:32px}.partopts select{width:auto;min-height:32px;padding:2px 6px}.check{display:flex;gap:4px;align-items:center;margin:0}.check input{width:auto;min-height:0}
+button:disabled{opacity:.45;cursor:default}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PowerSchema } from './power';
 
 export const WireSchema = z.object({
   id: z.string(),
@@ -30,6 +31,8 @@ export const ProjectSchema = z.object({
   wires: z.array(WireSchema),
   n: z.number().default(1),
   tidy: z.boolean().optional(),
+  /** Absent = the standard reference assembly. */
+  power: PowerSchema.optional(),
   _about: z.string().optional(),
 });
 export type Project = z.infer<typeof ProjectSchema>;

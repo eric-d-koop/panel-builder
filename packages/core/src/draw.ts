@@ -1,5 +1,6 @@
 import type { Project, TermMap, Endpoint } from './schema';
 import { GEO, PW, PH, RAIL, RC, VB, PLUG, OUT_W, OUT_H, EP_W, HUB_W, HUB_H, DOOR_T, epLeft, epH, hubName, epType, isCord, wireColor, colorHex, terms } from './model';
+import { powerOf, layoutPower } from './power';
 import { routes, polyD, wirePath } from './route';
 
 export const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -67,43 +68,58 @@ export function drawHub(P: Project, h: string): string {
 }
 
 export function drawPower(P: Project): string {
+  const cfg = powerOf(P), { placed } = layoutPower(cfg);
+  if (!placed.length) return '';
   const p = P.pos.pwr;
-  const r = (x1: number, x2: number, a1: number, a2: number, f: string, st = '#6f757b') => `<rect x="${x1}" y="${p + a1}" width="${x2 - x1}" height="${a2 - a1}" fill="${f}" stroke="${st}" stroke-width=".4"/>`;
-  let s = `<g class="dev" data-dev="pwr">`;
-  s += r(156.75, 205.25, 1.25, 6.4, '#a8aeb3');
-  s += `<rect x="119.5" y="${p + 8.4}" width="133" height="52" fill="#00000022"/>`;
-  s += r(118.5, 251.5, 6.4, 58.4, '#dcd9cf', '#8f8b80') + r(115, 119.5, 21.65, 42.9, '#34373b') + r(110.5, 115, 23.15, 41.4, '#f2d21b', '#b89c0c');
-  for (const [x, a] of [[124.5, 13], [245.5, 13], [124.5, 52], [245.5, 52]]) s += `<circle cx="${x}" cy="${p + a}" r="2.2" fill="#e6e3db" stroke="#6f6b61" stroke-width=".4"/>`;
-  s += `<text x="185" y="${p + 31}" font-size="5" fill="#5d5a52" text-anchor="middle" font-family="Barlow" font-weight="600">TRIO-BAT/PB/24DC/1.2AH</text><text x="185" y="${p + 38}" font-size="3.4" fill="#6b675e" text-anchor="middle" font-family="Barlow">PHOENIX CONTACT</text>`;
-  s += `<rect x="119" y="${p + 60.4}" width="135" height="68" fill="#00000022"/>`;
-  s += r(118, 253, 58.4, 126.4, '#d6d9dc', '#858b91');
-  s += `<text x="222" y="${p + 70}" font-size="5" fill="#3c4146" text-anchor="middle" font-family="Barlow" font-weight="600">TRIO3-UPS</text><text x="222" y="${p + 76}" font-size="3.4" fill="#4e5459" text-anchor="middle" font-family="Barlow">1AC / 24DC / 5A</text>`;
-  s += r(190, 243.5, 106.4, 120.9, '#b5babe') + r(129, 153.5, 64.4, 79.4, '#b5babe') + r(129, 146, 99.9, 120.4, '#b5babe');
-  for (const [x, a] of [[187.5, 64.4], [176, 97.9], [162, 97.9]]) s += `<rect x="${x - 1.5}" y="${p + a - 1.2}" width="3" height="2.4" fill="#6fe24a"/>`;
-  s += r(157, 215, 126.4, 132.6, '#2a2c2f', '#0f1012') + r(157, 215, 132.6, 138.8, '#2a2c2f', '#0f1012');
-  s += r(158.25, 206, 138.8, 145, '#2a2c2f', '#0f1012') + r(158.25, 206, 145, 151.2, '#2a2c2f', '#0f1012');
-  s += r(192, 194.6, 126.75, 137.75, '#d6332b', '#8f1a14') + r(192, 194.6, 139.25, 150.25, '#e7e8e9', '#8a9096');
-  s += r(158.25, 206, 151.2, 157.4, '#e07a1f', '#8a4408') + r(158.25, 206, 157.4, 163.6, '#e07a1f', '#8a4408');
-  s += r(158.25, 206, 163.6, 165.8, '#8f9499') + r(156.75, 205.25, 165.8, 170.95, '#a8aeb3');
-  for (const a of [141.9, 148.1, 154.3, 160.5]) for (const x of [197.6, 168]) s += `<circle cx="${x}" cy="${p + a}" r="2" fill="#c9cdd1" stroke="#55595e" stroke-width=".3"/><line x1="${x - 1.3}" y1="${p + a + 1.3}" x2="${x + 1.3}" y2="${p + a - 1.3}" stroke="#3c4146" stroke-width=".45"/>`;
-  return s + powerLabels(p) + '</g>';
-}
-
-function powerLabels(P: number): string {
-  const t = (x: number, y: number, txt: string, o: { fs?: number; fill?: string; anchor?: string; rot?: boolean } = {}) => `<text x="${x}" y="${y}" font-size="${o.fs || 2.4}" fill="${o.fill || '#2f3438'}" font-family="Barlow" font-weight="600" text-anchor="${o.anchor || 'middle'}"${o.rot ? ` transform="rotate(-90 ${x} ${y})"` : ''}>${txt}</text>`;
-  let s = t(108, P + 28.4, '+', { fs: 3.4, anchor: 'end' }) + t(108, P + 38.4, '−', { fs: 3.4, anchor: 'end' }) + t(112.7, P + 21.2, 'BAT', { fs: 2.2 });
-  s += t(141.4, P + 63.2, 'AC IN 1.x', { fs: 2.2, fill: '#5b6268' });
-  for (const [n, x] of [['L', 149.5], ['N', 141.4], ['PE', 133.3]] as [string, number][]) s += t(x, P + 67.4, n, { fs: 2.6 });
-  s += t(137.5, P + 98.6, 'BATTERY 4.x', { fs: 2.2, fill: '#5b6268' });
-  for (const [n, x] of [['4.1 +', 141.75], ['4.2 −', 133.25]] as [string, number][]) s += t(x, P + 104.2, n, { fs: 2.2 });
-  s += t(216.75, P + 97.4, 'OUTPUT 2.x · SIGNAL 3.x', { fs: 2.2, fill: '#5b6268' });
-  UPS_SHORT.forEach((n, i) => {
-    const col = i < 9 ? 0 : 1, row = i < 9 ? i : i - 9, x = 239.8 - (row + 0.5) * 5.72 + 0.8;
-    s += col ? t(x, P + 121.6, n, { fs: 2.1, rot: true, anchor: 'end' }) : t(x, P + 106, n, { fs: 2.1, rot: true, anchor: 'start' });
-  });
-  s += t(187.5, P + 61.8, 'DC', { fs: 1.9, fill: '#5b6268' }) + t(176, P + 95.3, 'STATE', { fs: 1.9, fill: '#5b6268' }) + t(162, P + 95.3, 'BAT', { fs: 1.9, fill: '#5b6268' });
-  for (const [n, a] of [['F1', 129.5], ['F2', 135.7], ['0V', 141.9], ['0V', 148.1], ['TRG', 154.3], ['TRG', 160.5]] as [string, number][]) s += t(188.5, P + a + 1, n, { fs: 2.5, fill: '#ffffff' });
-  return s;
+  const r = (x1: number, x2: number, a1: number, a2: number, f: string, st = '#6f757b') => `<rect x="${x1}" y="${+(p + a1).toFixed(3)}" width="${+(x2 - x1).toFixed(3)}" height="${+(a2 - a1).toFixed(3)}" fill="${f}" stroke="${st}" stroke-width=".4"/>`;
+  const T = (x: number, y: number, txt: string, o: { fs?: number; fill?: string; anchor?: string; rot?: boolean } = {}) => `<text x="${x}" y="${y}" font-size="${o.fs || 2.4}" fill="${o.fill || '#2f3438'}" font-family="Barlow" font-weight="600" text-anchor="${o.anchor || 'middle'}"${o.rot ? ` transform="rotate(-90 ${x} ${y})"` : ''}>${txt}</text>`;
+  let body = '', screws = '', labels = '';
+  for (const { item, part, start, end, label } of placed) {
+    if (part.kind === 'bracket') body += r(156.75, 205.25, start, end, '#a8aeb3');
+    else if (part.kind === 'cover') body += r(158.25, 206, start, end, '#8f9499');
+    else if (part.kind === 'battery') {
+      const o = p + start - 6.4; // artwork is drawn relative to the battery's reference position
+      body += `<rect x="119.5" y="${o + 8.4}" width="133" height="52" fill="#00000022"/>`;
+      body += r(118.5, 251.5, start, end, '#dcd9cf', '#8f8b80') + r(115, 119.5, start + 15.25, start + 36.5, '#34373b') + r(110.5, 115, start + 16.75, start + 35, '#f2d21b', '#b89c0c');
+      for (const [x, a] of [[124.5, 13], [245.5, 13], [124.5, 52], [245.5, 52]]) body += `<circle cx="${x}" cy="${o + a}" r="2.2" fill="#e6e3db" stroke="#6f6b61" stroke-width=".4"/>`;
+      body += `<text x="185" y="${o + 31}" font-size="5" fill="#5d5a52" text-anchor="middle" font-family="Barlow" font-weight="600">TRIO-BAT/PB/24DC/1.2AH</text><text x="185" y="${o + 38}" font-size="3.4" fill="#6b675e" text-anchor="middle" font-family="Barlow">PHOENIX CONTACT</text>`;
+      labels += T(108, o + 28.4, '+', { fs: 3.4, anchor: 'end' }) + T(108, o + 38.4, '−', { fs: 3.4, anchor: 'end' }) + T(112.7, o + 21.2, 'BAT', { fs: 2.2 });
+    } else if (part.kind === 'ups') {
+      const o = p + start - 58.4, oa = start - 58.4;
+      body += `<rect x="119" y="${o + 60.4}" width="135" height="68" fill="#00000022"/>`;
+      body += r(118, 253, start, end, '#d6d9dc', '#858b91');
+      body += `<text x="222" y="${o + 70}" font-size="5" fill="#3c4146" text-anchor="middle" font-family="Barlow" font-weight="600">TRIO3-UPS</text><text x="222" y="${o + 76}" font-size="3.4" fill="#4e5459" text-anchor="middle" font-family="Barlow">1AC / 24DC / 5A</text>`;
+      body += r(190, 243.5, oa + 106.4, oa + 120.9, '#b5babe') + r(129, 153.5, oa + 64.4, oa + 79.4, '#b5babe') + r(129, 146, oa + 99.9, oa + 120.4, '#b5babe');
+      for (const [x, a] of [[187.5, 64.4], [176, 97.9], [162, 97.9]]) body += `<rect x="${x - 1.5}" y="${o + a - 1.2}" width="3" height="2.4" fill="#6fe24a"/>`;
+      labels += T(141.4, o + 63.2, 'AC IN 1.x', { fs: 2.2, fill: '#5b6268' });
+      for (const [n, x] of [['L', 149.5], ['N', 141.4], ['PE', 133.3]] as [string, number][]) labels += T(x, o + 67.4, n, { fs: 2.6 });
+      labels += T(137.5, o + 98.6, 'BATTERY 4.x', { fs: 2.2, fill: '#5b6268' });
+      for (const [n, x] of [['4.1 +', 141.75], ['4.2 −', 133.25]] as [string, number][]) labels += T(x, o + 104.2, n, { fs: 2.2 });
+      labels += T(216.75, o + 97.4, 'OUTPUT 2.x · SIGNAL 3.x', { fs: 2.2, fill: '#5b6268' });
+      UPS_SHORT.forEach((n, i) => {
+        const col = i < 9 ? 0 : 1, row = i < 9 ? i : i - 9, x = 239.8 - (row + 0.5) * 5.72 + 0.8;
+        labels += col ? T(x, o + 121.6, n, { fs: 2.1, rot: true, anchor: 'end' }) : T(x, o + 106, n, { fs: 2.1, rot: true, anchor: 'start' });
+      });
+      labels += T(187.5, o + 61.8, 'DC', { fs: 1.9, fill: '#5b6268' }) + T(176, o + 95.3, 'STATE', { fs: 1.9, fill: '#5b6268' }) + T(162, o + 95.3, 'BAT', { fs: 1.9, fill: '#5b6268' });
+    } else if (part.kind === 'psu') {
+      body += r(148, 214, start, end, '#d6d9dc', '#858b91');
+      labels += T(181, p + start + 5, esc(part.pn), { fs: 3.4 }) + T(163, p + start + part.width / 2 - 4, 'AC', { fs: 2.4 }) + T(196, p + start + part.width / 2 - 4, '+ +  − −', { fs: 2.4 });
+    } else if (part.kind === 'fuse') body += r(157, 215, start, end, '#2a2c2f', '#0f1012');
+    else {
+      const og = part.color === 'og';
+      body += r(158.25, 206, start, end, og ? '#e07a1f' : '#2a2c2f', og ? '#8a4408' : '#0f1012');
+      for (const x of [197.6, 168]) { const a = +(start + part.width / 2).toFixed(3); screws += `<circle cx="${x}" cy="${p + a}" r="2" fill="#c9cdd1" stroke="#55595e" stroke-width=".3"/><line x1="${x - 1.3}" y1="${p + a + 1.3}" x2="${x + 1.3}" y2="${p + a - 1.3}" stroke="#3c4146" stroke-width=".45"/>`; }
+    }
+    if (part.kind === 'fuse' || part.kind === 'terminal') labels += T(188.5, p + +(start + part.width / 2).toFixed(3) + 1, esc(label), { fs: 2.5, fill: '#ffffff' });
+    void item;
+  }
+  let bridges = '';
+  for (const q of cfg.bridges) {
+    const a = placed.find((x) => x.item.id === q.a), b = placed.find((x) => x.item.id === q.b); if (!a || !b) continue;
+    const o = q.part === 'red' ? 0.35 : 0.45; // the reference artwork seats the grey bridge 0.1 mm lower
+    bridges += r(192, 194.6, a.start + o, b.end - 1.4 + o, q.part === 'red' ? '#d6332b' : '#e7e8e9', q.part === 'red' ? '#8f1a14' : '#8a9096');
+  }
+  return `<g class="dev" data-dev="pwr">${body}${bridges}${screws}${labels}</g>`;
 }
 
 export function drawOutlet(e: Endpoint, selId?: string | null): string {

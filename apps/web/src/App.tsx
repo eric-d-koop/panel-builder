@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   drawPanel, terms, wireColor, colorHex, isCord, isNet, autoColor, alignEps, computeBom, bomCsv, validate, DEFAULT_DOOR_AMPS,
-  MANUAL, VB, RAIL, HUB_H, PWR_L, EP_W, OUT_W, epH, epLeft, COL_R, wirePath, type Project, type Endpoint,
+  MANUAL, VB, RAIL, HUB_H, powerLength, powerOf, layoutPower, orphanedByPower, powerTerminals, type PowerConfig, type PowerItem, EP_W, OUT_W, epH, epLeft, COL_R, wirePath, type Project, type Endpoint,
 } from '@panel/core';
 import { persist, clone } from './store';
 import type { Api } from './api';
 import { exportAll } from './exportPng';
 import { BlockEditor } from './BlockEditor';
+import { PowerPanel } from './PowerPanel';
 
 type Sel = { type: 'term' | 'wire' | 'ep'; id: string } | null;
 type Drag = { kind: 'dev' | 'ep'; id: string; sx: number; sy: number; orig: number; ox: number; oy: number; moved: boolean };
@@ -31,6 +32,7 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
   const [zoom, setZoom] = useState(1.6);
   const [status, setStatus] = useState('Loaded');
   const [busy, setBusy] = useState('');
+  const [configPower, setConfigPower] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -105,7 +107,7 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
       if (!d.moved) { snap(); d.moved = true; }
       const n = clone(Pref.current);
       if (d.kind === 'dev') {
-        const len = d.id === 'pwr' ? PWR_L : HUB_H;
+        const len = d.id === 'pwr' ? powerLength(n) : HUB_H;
         n.pos[d.id] = Math.round(Math.min(RAIL.y + RAIL.h - len, Math.max(RAIL.y, d.orig + dy)) * 2) / 2; // slides along rail only, clamped
       } else {
         const e = n.eps.find((x) => x.id === d.id)!;
@@ -140,6 +142,25 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
   const save = (name: string, text: string, type: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); };
   const run = async (kind: 'png' | 'svg') => { setBusy('Rendering…'); try { await exportAll(P, kind, setBusy); } catch (e) { setBusy('Export failed: ' + (e as Error).message); setTimeout(() => setBusy(''), 4000); return; } setBusy(''); };
 
+  /** Apply a power-assembly edit. Wires on removed terminals are listed first and only dropped if confirmed. */
+  const applyPower = (next: PowerConfig) => {
+    if (layoutPower(next).length > RAIL.h) { alert('That does not fit on the rail.'); return; }
+    const orphans = orphanedByPower(P.wires, next);
+    if (orphans.length) {
+      const list = P.wires.filter((w) => orphans.includes(w.id)).map((w) => `• ${T[w.a]?.devName} ${T[w.a]?.name} → ${T[w.b]?.devName} ${T[w.b]?.name}`).join('\n');
+      if (!confirm(`This removes terminals that have ${orphans.length} wire(s):\n${list}\n\nDelete those wires too?`)) return;
+    }
+    const keep = new Set(powerTerminals(next).map((t) => 'pwr:' + t.key));
+    mutate((p) => {
+      p.power = next;
+      p.wires = p.wires.filter((w) => !orphans.includes(w.id));
+      for (const k of Object.keys(p.labels)) if (k.startsWith('pwr:') && !keep.has(k)) delete p.labels[k];
+      p.pos.pwr = Math.max(RAIL.y, Math.min(p.pos.pwr, RAIL.y + RAIL.h - layoutPower(next).length));
+    });
+    setSel(null); setPending(null);
+  };
+  const renamePart = (id: string, patch: Partial<PowerItem>) => mutate((p) => { const cfg = powerOf(p); p.power = { ...cfg, items: cfg.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) }; });
+
   const selWire = sel?.type === 'wire' ? P.wires.find((w) => w.id === sel.id) : null;
   const selEp = sel?.type === 'ep' ? P.eps.find((e) => e.id === sel.id) : null;
   const selTerm = sel?.type === 'term' ? T[sel.id] : null;
@@ -148,11 +169,12 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
   return (
     <>
       <header className="top">
-        <div><h1>Low Voltage Panel — wiring</h1><p>On-Q EN4280 · 2× UniFi Door Hub · TRIO3 UPS assembly · true scale, millimetres</p></div>
+        <div><h1>Low Voltage Panel — wiring</h1><p>On-Q EN4280 · 2× UniFi Door Hub · true scale, millimetres</p></div>
         <div className="acts">
           <span id="status" role="status">{busy || status}</span>
           <button className="pri" aria-pressed={P.tidy !== false} onClick={() => mutate((p) => { p.tidy = p.tidy === false; })}>{P.tidy !== false ? 'Show direct lines' : 'Clean up wiring'}</button>
           <button onClick={undo} disabled={!hist.length}>Undo</button><button onClick={redo} disabled={!future.length}>Redo</button>
+          <button aria-pressed={configPower} onClick={() => { setConfigPower(!configPower); setSel(null); setPending(null); }}>Power supply</button>
           <button onClick={() => addEp('door')}>Add door</button><button onClick={() => addEp('net')}>Add network endpoint</button>
           <button onClick={() => run('png')} disabled={!!busy}>Export PNGs</button><button onClick={() => run('svg')} disabled={!!busy}>Export SVGs</button>
           <button onClick={() => save('bom.csv', bomCsv(computeBom(P)), 'text/csv')}>BOM CSV</button>
@@ -168,7 +190,8 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
           </div>
         </div>
         <aside className="side">
-          <section aria-live="polite">
+          {configPower && <PowerPanel P={P} apply={applyPower} rename={renamePart} done={() => setConfigPower(false)} />}
+          <section aria-live="polite" hidden={configPower && !sel}>
             {selWire ? (<>
               <h2>Wire</h2>
               <div className="who">{T[selWire.a]?.devName} · {T[selWire.a]?.name}{label(selWire.a)}</div>
