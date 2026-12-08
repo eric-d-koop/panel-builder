@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { inches, spread, dimensionSheet, buildSheets, wizardProject, emptyProject, deviceBlock, layoutPower } from '../src/index';
+import { inches, spread, dimensionSheet, buildSheets, wizardProject, emptyProject, deviceBlock, layoutPower, terms, termText, wireColor, autoColor, buildDxf } from '../src/index';
 
 describe('extension ring callout', () => {
   it.each([['42', '364450-04'], ['28', '364450-03']] as const)('%s inch names ring %s on the wiring, layout, BOM and dimensions sheets', (size, pn) => {
@@ -15,6 +15,13 @@ describe('network box', () => {
     const wiring = buildSheets(p, '2026-01-01')[0].inner;
     expect(wiring).not.toMatch(/>Port</);
     expect(wiring).toContain('data-t="net1:port"');
+    const t = terms(p), net = p.wires.find((w) => w.a === 'net1:port')!;
+    expect(termText(t['net1:port'])).toBe('Network switch');
+    expect(wireColor(p, net, t)).toBe('Purple');
+    expect(autoColor(p, 'net1:port', 'hub1:t0')).toBe('Purple');
+    const dxf = buildDxf(p, '2026-01-01').split('\r\n');
+    expect(dxf).toContain('Network switch');
+    expect(dxf.some((l) => /Network switch - |\bPort$/.test(l))).toBe(false);
   });
 });
 

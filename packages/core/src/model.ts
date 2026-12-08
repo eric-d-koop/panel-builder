@@ -54,7 +54,7 @@ export function terms(P: Project): TermMap {
     if (e.type === 'outlet') { add(e.id, e.name, 'r0', 'Receptacle 1', e.x + 34, e.y); add(e.id, e.name, 'r1', 'Receptacle 2', e.x + 80, e.y); continue; }
     const px = epLeft(e) ? e.x + EP_W - 4 : e.x + 4;
     if (e.type === 'door') doorRows(e).forEach((r, i) => add(e.id, e.name, r.key, r.name, px, e.y + 14 + (i + 0.5) * 11));
-    else add(e.id, e.name, 'port', 'Port', px, e.y + 14 + 5.5);
+    else add(e.id, e.name, 'port', '', px, e.y + 14 + 5.5); // a generic switch: its one connection is unnamed
   }
   return T;
 }
@@ -62,7 +62,10 @@ export function terms(P: Project): TermMap {
 export const isCord = (P: Project, w: { a: string; b: string }, T: TermMap) =>
   [T[w.a], T[w.b]].some((t) => t && ((t.dev === 'pwr' && /(^|-)ac$/.test(t.key)) || epType(P, t.dev) === 'outlet'));
 export const isNet = (P: Project, w: { a: string; b: string }, T: TermMap) =>
-  [T[w.a], T[w.b]].some((t) => t && (epType(P, t.dev) === 'net' || /PoE|^Port$/.test(t.name)));
+  [T[w.a], T[w.b]].some((t) => t && (epType(P, t.dev) === 'net' || /PoE/.test(t.name)));
+
+/** "Device · terminal", or just the device when its connection has no name. */
+export const termText = (t: { devName: string; name: string }, sep = ' · ') => [t.devName, t.name].filter(Boolean).join(sep);
 
 /** Colour rules (spec 5.2): AC always black, network always purple, else limited palette; legacy -> white. */
 export function wireColor(P: Project, w: { a: string; b: string; color: string }, T: TermMap): string {
@@ -74,7 +77,7 @@ export function wireColor(P: Project, w: { a: string; b: string; color: string }
 export function autoColor(P: Project, a: string, b: string): string {
   const T = terms(P), n = [T[a], T[b]].map((t) => (t ? t.name : '')).join(' | ');
   if (/AC in|receptacle/i.test(n)) return 'Black';
-  if (/PoE|Port/.test(n)) return 'Purple';
+  if (/PoE/.test(n) || [T[a], T[b]].some((t) => t && epType(P, t.dev) === 'net')) return 'Purple';
   if (/Trigger in 2/.test(n)) return 'Brown';
   if (/TRG|Trigger in 1/.test(n)) return 'Blue';
   if (/NO\b|NC\b/.test(n) && !/COM/.test(n)) return 'White';

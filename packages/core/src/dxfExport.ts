@@ -1,6 +1,6 @@
 import type { Project } from './schema';
 import { panelGeo, ringNote } from './panel';
-import { terms, wireColor, hubIds, hubName, hasRail, PW, VB } from './model';
+import { terms, termText, wireColor, hubIds, hubName, hasRail, PW, VB } from './model';
 import { routes } from './route';
 import { computeBom } from './bom';
 import { drawEnclosure, drawHub, drawPower, drawEp, outletNote, OUTLET_NOTE } from './draw';
@@ -172,7 +172,7 @@ export function buildDxf(P: Project, date: string): string {
   let y = table(30, 'BILL OF MATERIALS', ['#', 'Qty', 'Manufacturer', 'Part number', 'Description'], [0, 35, 70, 190, 310, 760], bom.map((r) => [r.n, r.qty, r.manufacturer, r.pn, r.desc]));
   text(ents, s, 'NOTES', 0, y + 18, ringNote(P), 12);
   text(ents, s, 'NOTES', 0, y + 34, `Duplex receptacles by others. ${OUTLET_NOTE}. Field cable, hookup wire and ferrules not listed.`, 11);
-  const end = (id: string) => { const t = T[id]; return `${t.devName} - ${t.name}${P.labels[id] ? ` (${P.labels[id]})` : ''}`; };
+  const end = (id: string) => { const t = T[id]; return `${termText(t, ' - ')}${P.labels[id] ? ` (${P.labels[id]})` : ''}`; };
   table(y + 80, 'WIRE LIST', ['From', 'To', 'Colour'], [0, 345, 690, 760], P.wires.filter((q) => T[q.a] && T[q.b]).map((q) => [end(q.a), end(q.b), wireColor(P, q, T)]));
 
   const o: Out = [];

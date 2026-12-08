@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  drawPanel, terms, wireColor, colorHex, isCord, isNet, autoColor, alignEps, computeBom, bomCsv, buildDxf, validate, DEFAULT_DOOR_AMPS,
+  drawPanel, terms, termText, wireColor, colorHex, isCord, isNet, autoColor, alignEps, computeBom, bomCsv, buildDxf, validate, DEFAULT_DOOR_AMPS,
   MANUAL, panelGeo, ringNote, railSlot, underHubs, setDoorOptions, HUB_H, addDoor, removeEndpoint, hubOfDoor, hubIds, hubName, powerLength, powerOf, layoutPower, orphanedByPower, powerTerminals, type PowerConfig, type PowerItem, EP_W, OUT_W, epH, epLeft, COL_R, wirePath, type Project, type Endpoint,
 } from '@panel/core';
 import { persist, clone } from './store';
@@ -161,7 +161,7 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
     if (slot === null) { alert('That does not fit on the rail without overlapping a Door Hub.'); return; }
     const orphans = orphanedByPower(P.wires, next);
     if (orphans.length) {
-      const list = P.wires.filter((w) => orphans.includes(w.id)).map((w) => `• ${T[w.a]?.devName} ${T[w.a]?.name} → ${T[w.b]?.devName} ${T[w.b]?.name}`).join('\n');
+      const list = P.wires.filter((w) => orphans.includes(w.id)).map((w) => `• ${T[w.a] && termText(T[w.a], ' ')} → ${T[w.b] && termText(T[w.b], ' ')}`).join('\n');
       if (!confirm(`This removes terminals that have ${orphans.length} wire(s):\n${list}\n\nDelete those wires too?`)) return;
     }
     const keep = new Set(powerTerminals(next).map((t) => 'pwr:' + t.key));
@@ -178,7 +178,7 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
   /** Re-wires the doors for the new option. Hand-made wires that would be lost are listed first. */
   const doorOption = (id: string, o: { continuous?: boolean; triggerPower?: boolean }) => {
     const n = clone(P), lost = setDoorOptions(n, id, o);
-    if (lost.length && !confirm(`Re-wiring removes ${lost.length} wire(s) you added:\n${lost.map((w) => `• ${T[w.a]?.devName} ${T[w.a]?.name} → ${T[w.b]?.devName} ${T[w.b]?.name}`).join('\n')}\n\nContinue?`)) return;
+    if (lost.length && !confirm(`Re-wiring removes ${lost.length} wire(s) you added:\n${lost.map((w) => `• ${T[w.a] && termText(T[w.a], ' ')} → ${T[w.b] && termText(T[w.b], ' ')}`).join('\n')}\n\nContinue?`)) return;
     snap(); setP(n); setPending(null);
   };
 
@@ -216,8 +216,8 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
           <section aria-live="polite" hidden={configPower && !sel}>
             {selWire ? (<>
               <h2>Wire</h2>
-              <div className="who">{T[selWire.a]?.devName} · {T[selWire.a]?.name}{label(selWire.a)}</div>
-              <div className="who">→ {T[selWire.b]?.devName} · {T[selWire.b]?.name}{label(selWire.b)}</div>
+              <div className="who">{T[selWire.a] && termText(T[selWire.a])}{label(selWire.a)}</div>
+              <div className="who">→ {T[selWire.b] && termText(T[selWire.b])}{label(selWire.b)}</div>
               {isCord(P, selWire, T) || isNet(P, selWire, T)
                 ? <p className="hint"><span className="chip" style={{ background: colorHex(wireColor(P, selWire, T)) }} />{isCord(P, selWire, T) ? 'AC power' : 'Network'} wires are always {wireColor(P, selWire, T).toLowerCase()}.</p>
                 : (<><label>Colour</label><div className="sw">{MANUAL.map((c) => <button key={c} aria-label={c} aria-pressed={wireColor(P, selWire, T) === c} style={{ background: colorHex(c) }} onClick={() => mutate((p) => { p.wires.find((w) => w.id === selWire.id)!.color = c; })} />)}</div></>)}

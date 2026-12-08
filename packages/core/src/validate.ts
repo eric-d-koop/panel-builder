@@ -1,5 +1,5 @@
 import type { Project, TermMap } from './schema';
-import { terms, epType, block } from './model';
+import { terms, epType, block, termText } from './model';
 import { powerOf, powerTerminals, layoutPower } from './power';
 
 export const DEFAULT_DOOR_AMPS = 0.25;
@@ -20,7 +20,7 @@ export function validate(P: Project, T: TermMap = terms(P)): Issue[] {
   const isZeroV = (t: { dev: string; key: string }) => pt(t)?.role === '0V';
   const fuseName = (t: { dev: string; key: string }) => { const x = pt(t); return x && x.key.startsWith('k') && x.role === '+24' ? x.group : null; };
   const out: Issue[] = [];
-  const name = (t: { devName: string; name: string }) => `${t.devName} · ${t.name}`;
+  const name = termText;
   for (const w of P.wires) {
     const A = T[w.a], B = T[w.b]; if (!A || !B) continue;
     for (const [h, o] of [[A, B], [B, A]]) {

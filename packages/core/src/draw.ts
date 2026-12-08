@@ -1,6 +1,6 @@
 import type { Project, TermMap, Endpoint } from './schema';
 import { panelGeo } from './panel';
-import { PW, RC, PLUG, OUT_W, OUT_H, EP_W, HUB_W, HUB_H, doorRows, epLeft, epH, hubName, hubIds, hasRail, epType, isCord, wireColor, colorHex, terms } from './model';
+import { PW, RC, PLUG, OUT_W, OUT_H, EP_W, HUB_W, HUB_H, doorRows, epLeft, epH, hubName, hubIds, hasRail, epType, isCord, wireColor, colorHex, terms, termText } from './model';
 import { powerOf, layoutPower } from './power';
 import { routes, polyD, wirePath } from './route';
 
@@ -185,7 +185,7 @@ export function drawPanel(P: Project, o: PanelOpts = {}): string {
   s += plugs;
   for (const t of Object.values(T)) {
     const isSel = o.pending === t.id || (sel?.type === 'term' && sel.id === t.id), u = used.has(t.id);
-    const title = o.interactive ? `<title>${esc(t.devName + ' · ' + t.name + (P.labels[t.id] ? ' — ' + P.labels[t.id] : ''))}</title>` : '';
+    const title = o.interactive ? `<title>${esc(termText(t) + (P.labels[t.id] ? ' — ' + P.labels[t.id] : ''))}</title>` : '';
     if (u && !isSel && epType(P, t.dev) === 'outlet') { if (o.interactive) s += `<circle class="term" data-t="${t.id}" cx="${t.x}" cy="${t.y - 12}" r="12" fill="transparent">${title}</circle>`; continue; }
     s += `<circle class="term" data-t="${t.id}" cx="${t.x}" cy="${t.y}" r="${isSel ? 2.8 : 2.2}" fill="${isSel ? '#f26a1b' : u ? '#15181b' : '#ffffffcc'}" stroke="${isSel ? '#8a3409' : '#15181b'}" stroke-width=".5">${title}</circle>`;
   }
