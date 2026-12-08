@@ -2,6 +2,8 @@ export * from './schema';
 export * from './power';
 export * from './model';
 export * from './doors';
+export * from './panel';
+export * from './wizard';
 export * from './route';
 export * from './bom';
 export * from './draw';

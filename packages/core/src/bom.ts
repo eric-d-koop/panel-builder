@@ -1,20 +1,21 @@
 import type { Project } from './schema';
-import { hubIds, hasRail, RAIL } from './model';
-import { powerOf, layoutPower, FUSE_PART, BRIDGE_PARTS } from './power';
+import { hubIds, hasRail } from './model';
+import { panelGeo } from './panel';
+import { powerOf, layoutPower, FUSE_PART, bridgePart, bridgeRun } from './power';
 
 export interface BomLine { qty: number; manufacturer: string; pn: string; desc: string }
 export interface BomRow extends BomLine { n: number }
 
 const PX = 'Phoenix Contact';
 /** BOM rules per block (spec 5.5). Infrastructure first, then placements in rail order. */
-const INFRA: BomLine[] = [
-  { qty: 1, manufacturer: 'Legrand On-Q', pn: 'EN4280', desc: '42 in enclosure, no cover' },
-  { qty: 1, manufacturer: 'Legrand On-Q', pn: '364450-04', desc: 'Extension ring' },
-  { qty: 1, manufacturer: 'Legrand On-Q', pn: 'EN4260', desc: 'Door / cover' },
-  { qty: 2, manufacturer: 'Panduit', pn: 'G3X3WH6', desc: 'Wire duct 3 x 3 in, white, 6 ft (cut to fit)' },
-  { qty: 2, manufacturer: 'Panduit', pn: 'C3WH6', desc: 'Duct cover 3 in, white, 6 ft (cut to fit)' },
-  { qty: 1, manufacturer: PX, pn: '0801733', desc: `DIN rail NS 35/7,5 PERF 2000MM (cut to ${RAIL.h} mm)` },
-];
+function infraLines(P: Project): BomLine[] {
+  const geo = panelGeo(P), L = (b: readonly [string, string], manufacturer = 'Legrand On-Q'): BomLine => ({ qty: 1, manufacturer, pn: b[0], desc: b[1] });
+  const lines = [L(geo.bom.enclosure), L(geo.bom.ring), L(geo.bom.door),
+    { qty: geo.ductSticks, manufacturer: 'Panduit', pn: 'G3X3WH6', desc: 'Wire duct 3 x 3 in, white, 6 ft (cut to fit)' },
+    { qty: geo.ductSticks, manufacturer: 'Panduit', pn: 'C3WH6', desc: 'Duct cover 3 in, white, 6 ft (cut to fit)' }];
+  if (hasRail(P)) lines.push({ qty: 1, manufacturer: PX, pn: '0801733', desc: `DIN rail NS 35/7,5 PERF 2000MM (cut to ${geo.rail.h} mm)` });
+  return lines;
+}
 const HUB: BomLine[] = [{ qty: 1, manufacturer: 'Ubiquiti', pn: 'UA-Hub-Door', desc: 'UniFi Access Door Hub' }];
 
 /** Power assembly lines in a fixed catalog order (so balloon numbers do not shuffle when parts are reordered). */
@@ -33,9 +34,10 @@ function powerLines(P: Project): BomLine[] {
   for (const q of of('cover')) add(q.part);
   for (const q of of('bracket')) add(q.part);
   for (const color of ['red', 'gray'] as const) for (const b of cfg.bridges.filter((x) => x.part === color)) {
-    const labels = [b.a, b.b].map((id) => placed.find((q) => q.item.id === id)?.label ?? '');
-    const same = labels[0] === labels[1];
-    add(BRIDGE_PARTS[color], `${BRIDGE_PARTS[color].desc} (${same ? labels[0] : labels.join('-')})`);
+    const run = bridgeRun(cfg, b); if (!run.length) continue;
+    const labels = run.map((i) => placed.find((q) => q.item.id === i.id)?.label ?? '');
+    const same = labels.every((l) => l === labels[0]), part = bridgePart(color, run.length);
+    add(part, `${part.desc} (${same ? labels[0] : `${labels[0]}-${labels[labels.length - 1]}`})`);
   }
   for (const q of of('custom')) add(q.part);
   return out;
@@ -43,7 +45,7 @@ function powerLines(P: Project): BomLine[] {
 
 /** Computed, never typed. Quantities aggregate by part number; outlets are "by others" and excluded. */
 export function computeBom(P: Project): BomRow[] {
-  const lines: BomLine[] = INFRA.filter((l) => l.pn !== '0801733' || hasRail(P));
+  const lines: BomLine[] = infraLines(P);
   for (const _ of hubIds(P)) lines.push(...HUB);
   if ('pwr' in P.pos) lines.push(...powerLines(P));
   const rows: BomRow[] = [];

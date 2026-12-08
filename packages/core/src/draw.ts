@@ -1,5 +1,6 @@
 import type { Project, TermMap, Endpoint } from './schema';
-import { GEO, PW, PH, RAIL, RC, VB, PLUG, OUT_W, OUT_H, EP_W, HUB_W, HUB_H, DOOR_T, epLeft, epH, hubName, hubIds, hasRail, epType, isCord, wireColor, colorHex, terms } from './model';
+import { panelGeo } from './panel';
+import { PW, RC, PLUG, OUT_W, OUT_H, EP_W, HUB_W, HUB_H, DOOR_T, epLeft, epH, hubName, hubIds, hasRail, epType, isCord, wireColor, colorHex, terms } from './model';
 import { powerOf, layoutPower } from './power';
 import { routes, polyD, wirePath } from './route';
 
@@ -9,12 +10,11 @@ const HUB_BOT = ['12V out +', '12V out −', 'Motion +', 'Motion −', 'Button +
 const HUB_PORTS: [string, number][] = [['PoE in (uplink)', 98.5], ['PoE out 1', 72.25], ['PoE out 2', 58.25], ['PoE out 3', 44], ['PoE out 4', 30.25]];
 const UPS_SHORT = ['2.1 +', '2.2 +', '2.3 −', '2.4 −', 'DC OK', 'BAT', 'SVC', 'ALM', 'RDY', 'START', 'REM', 'T', 'T'];
 
-export function drawEnclosure(rail = true): string {
-  const { enclosure: E, ducts } = GEO;
+export function drawEnclosure(rail = true, geo = panelGeo()): string {
+  const { ducts, rail: RAIL, vb: VB, h: PH, holes: H } = geo;
   let s = `<rect x="${VB.x}" y="${VB.y}" width="${VB.w}" height="${VB.h}" fill="transparent"/>`;
   s += `<rect x="0" y="0" width="${PW}" height="${PH}" rx="2" fill="#fafaf9" stroke="#2b2f33" stroke-width="1.6"/><rect x="4" y="4" width="${PW - 8}" height="${PH - 8}" fill="none" stroke="#2b2f33" stroke-width=".5"/>`;
   const hole = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff" stroke="#4a5056" stroke-width=".7"/>`;
-  const H = E.mountingHoles;
   for (let i = 0; i < H.count; i++) for (const x of H.columnsX) s += hole(x, H.firstY + i * H.pitchY);
   for (const ex of H.extra) for (const y of ex.ys) s += hole(ex.x, y);
   const duct = (x: number, y: number, w: number, h: number, vert: boolean, label: string) => {
@@ -34,7 +34,7 @@ export function drawEnclosure(rail = true): string {
   for (const d of ducts) { const v = d.orientation === 'vertical'; s += duct(d.x, d.y, d.w, d.h, v, v ? 'VERTICAL PANDUIT 3×3' : 'HORIZONTAL PANDUIT 3×3'); }
   if (!rail) return s;
   s += `<rect x="${RAIL.x}" y="${RAIL.y}" width="${RAIL.w}" height="${RAIL.h}" fill="#d9dde1" stroke="#8d949a" stroke-width=".6"/><rect x="${RAIL.x}" y="${RAIL.y}" width="4" height="${RAIL.h}" fill="#b2b8be"/><rect x="${RAIL.x + RAIL.w - 4}" y="${RAIL.y}" width="4" height="${RAIL.h}" fill="#b2b8be"/>`;
-  for (let i = 0; i < 38; i++) s += `<rect x="${RC - 3.1}" y="${RAIL.y + 5 + i * 25}" width="6.2" height="15" rx="3.1" fill="#7d858c"/>`;
+  for (let i = 0; i * 25 + 20 <= RAIL.h; i++) s += `<rect x="${RC - 3.1}" y="${RAIL.y + 5 + i * 25}" width="6.2" height="15" rx="3.1" fill="#7d858c"/>`;
   return s;
 }
 
@@ -155,7 +155,7 @@ export interface PanelOpts { sel?: { type: string; id: string } | null; pending?
 /** Full wiring view. Pass interactive=false for exports (no hover titles, no pending line). */
 export function drawPanel(P: Project, o: PanelOpts = {}): string {
   const T = terms(P), sel = o.sel ?? null;
-  let s = drawEnclosure(hasRail(P)) + hubIds(P).map((h) => drawHub(P, h)).join('') + drawPower(P) + P.eps.map((e) => drawEp(P, e, sel?.type === 'ep' ? sel.id : null)).join('');
+  let s = drawEnclosure(hasRail(P), panelGeo(P)) + hubIds(P).map((h) => drawHub(P, h)).join('') + drawPower(P) + P.eps.map((e) => drawEp(P, e, sel?.type === 'ep' ? sel.id : null)).join('');
   const used = new Set<string>(), R = P.tidy !== false ? routes(P, T) : null;
   let plugs = '';
   for (const w of P.wires) {

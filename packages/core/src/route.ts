@@ -1,8 +1,9 @@
 import type { Project, TermMap, Term } from './schema';
+import { panelGeo } from './panel';
 import { PW, RC, PLUG, HUB_H, epType, epLeft, isCord, isHub } from './model';
 
 export type Pt = [number, number];
-const DUCT = { L: { x1: 16, x2: 76 }, R: { x1: 286, x2: 346 }, top: { y1: 18, y2: 74 }, y1: 92, y2: 968 } as const;
+const DUCT_X = { L: { x1: 16, x2: 76 }, R: { x1: 286, x2: 346 }, top: { y1: 18, y2: 74 }, y1: 92 } as const;
 type Side = 'L' | 'R';
 
 interface End { w: { id: string; a: string; b: string }; t: Term; k: string; side: Side; other: Term; cy?: number }
@@ -14,6 +15,7 @@ export function routes(P: Project, T: TermMap): Record<string, Pt[]> {
   const local = all.filter((w) => !cords.includes(w) && T[w.a].dev === 'pwr' && T[w.b].dev === 'pwr');
   const ws = all.filter((w) => !local.includes(w) && !cords.includes(w));
   const out: Record<string, Pt[]> = {};
+  const DUCT = { ...DUCT_X, y2: panelGeo(P).ductBottom };
 
   cords.forEach((w, k) => {
     let O = T[w.a], U = T[w.b];

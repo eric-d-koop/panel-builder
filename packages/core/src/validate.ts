@@ -39,7 +39,7 @@ export function validate(P: Project, T: TermMap = terms(P)): Issue[] {
   const count: Record<string, string[]> = {};
   for (const w of P.wires) for (const id of [w.a, w.b]) if (T[id]) (count[id] ??= []).push(w.id);
   for (const [id, ws] of Object.entries(count))
-    if (ws.length > 2 && epType(P, T[id].dev) !== 'outlet')
+    if (ws.length > 2 && !['outlet', 'net'].includes(epType(P, T[id].dev) ?? '')) // a network switch is not a screw terminal
       out.push({ id: `cap-${id}`, rule: 'terminal-capacity', severity: 'warning', term: id, message: `${ws.length} conductors on ${name(T[id])}; limit is two (twin ferrule).`, hint: 'Add a feed-through terminal or a bridge.' });
   // over-current. A door draws its load through Power + (d0), fed from a fused output (F1/F2) or the UPS output.
   const doors = P.eps.filter((e) => e.type === 'door');

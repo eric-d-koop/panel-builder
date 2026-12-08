@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   drawPanel, terms, wireColor, colorHex, isCord, isNet, autoColor, alignEps, computeBom, bomCsv, validate, DEFAULT_DOOR_AMPS,
-  MANUAL, VB, RAIL, HUB_H, addDoor, removeEndpoint, hubOfDoor, hubIds, hubName, powerLength, powerOf, layoutPower, orphanedByPower, powerTerminals, type PowerConfig, type PowerItem, EP_W, OUT_W, epH, epLeft, COL_R, wirePath, type Project, type Endpoint,
+  MANUAL, panelGeo, HUB_H, addDoor, removeEndpoint, hubOfDoor, hubIds, hubName, powerLength, powerOf, layoutPower, orphanedByPower, powerTerminals, type PowerConfig, type PowerItem, EP_W, OUT_W, epH, epLeft, COL_R, wirePath, type Project, type Endpoint,
 } from '@panel/core';
 import { persist, clone } from './store';
 import type { Api } from './api';
@@ -36,6 +36,7 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
   const drag = useRef<Drag | null>(null);
   const Pref = useRef(P); Pref.current = P;
 
+  const geo = panelGeo(P), VB = geo.vb, RAIL = geo.rail;
   const T = useMemo(() => terms(P), [P]);
   const issues = useMemo(() => validate(P, T), [P, T]);
   const inner = useMemo(() => drawPanel(P, { sel, pending, interactive: true }), [P, sel, pending]);
@@ -127,7 +128,7 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
 
   const addDoorWithHub = () => {
     const n = clone(P), id = addDoor(n);
-    if (!id) { alert('There is no room on the DIN rail for another Door Hub.'); return; }
+    if (!id) { alert(geo.size === '28' ? 'A 28 inch panel takes at most 2 doors.' : 'There is no room on the DIN rail for another Door Hub.'); return; }
     snap(); setP(n); setPending(null); setConfigPower(false); setSel({ type: 'ep', id });
   };
   const addNet = () => {
@@ -177,7 +178,7 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
   return (
     <>
       <header className="top">
-        <div><h1>Low Voltage Panel — wiring</h1><p>On-Q EN4280 · {hubIds(P).length}× UniFi Door Hub · true scale, millimetres</p></div>
+        <div><h1>Low Voltage Panel — wiring</h1><p>On-Q {geo.bom.enclosure[0]} · {hubIds(P).length}× UniFi Door Hub · true scale, millimetres</p></div>
         <div className="acts">
           <span id="status" role="status">{busy || status}</span>
           <button className="pri" aria-pressed={P.tidy !== false} onClick={() => mutate((p) => { p.tidy = p.tidy === false; })}>{P.tidy !== false ? 'Show direct lines' : 'Clean up wiring'}</button>

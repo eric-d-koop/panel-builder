@@ -33,6 +33,8 @@ export const ProjectSchema = z.object({
   wires: z.array(WireSchema),
   n: z.number().default(1),
   tidy: z.boolean().optional(),
+  /** Enclosure size in inches. Absent = 42. */
+  size: z.enum(['28', '42']).optional(),
   /** Absent = the standard reference assembly. */
   power: PowerSchema.optional(),
   _about: z.string().optional(),

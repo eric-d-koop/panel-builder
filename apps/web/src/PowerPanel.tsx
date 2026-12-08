@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { CATALOG, powerOf, layoutPower, standardPower, emptyPower, addItem, removeItem, moveItem, setBridge, canAdd, canBridge, isStrip, RAIL, type PowerConfig, type PowerItem, type Project } from '@panel/core';
+import { CATALOG, powerOf, layoutPower, standardPower, emptyPower, addItem, removeItem, moveItem, setBridge, canAdd, canBridge, isStrip, panelGeo, bridgeRun, MAX_BRIDGE, type PowerConfig, type PowerItem, type Project } from '@panel/core';
 
 const KIND_NAMES = { psu: 'Power supply', terminal: 'Terminal block', fuse: 'Fuse terminal', bracket: 'End bracket', cover: 'End cover' } as const;
 
 export function PowerPanel({ P, apply, rename, done }: { P: Project; apply: (next: PowerConfig) => void; rename: (id: string, patch: Partial<PowerItem>) => void; done: () => void }) {
-  const cfg = powerOf(P), { placed, length } = layoutPower(cfg);
+  const cfg = powerOf(P), { placed, length } = layoutPower(cfg), RAIL = panelGeo(P).rail;
   const [c, setC] = useState({ kind: 'psu' as keyof typeof KIND_NAMES, manufacturer: '', pn: '', desc: '', width: 60 });
   const [open, setOpen] = useState(false);
-  const bridgeOf = (id: string) => cfg.bridges.find((b) => b.a === id)?.part ?? '';
+  const bridgeAt = (id: string) => cfg.bridges.find((b) => b.a === id);
 
   return (
     <section aria-label="Power supply configurator">
@@ -35,8 +35,12 @@ export function PowerPanel({ P, apply, rename, done }: { P: Project; apply: (nex
         </fieldset>
       )}
       <ol className="parts">{placed.map((q, i) => {
-        const next = placed[i + 1], name = q.part.name, who = `${name}${q.no ? ` ${q.no}` : ''}`;
-        const bridgeable = !!next && (canBridge(cfg, q.item.id, next.item.id) || !!bridgeOf(q.item.id));
+        const name = q.part.name, who = `${name}${q.no ? ` ${q.no}` : ''}`;
+        const mine = bridgeAt(q.item.id), others = { ...cfg, bridges: cfg.bridges.filter((b) => b !== mine) };
+        // terminals this one can be jumpered through to (2 to 4 positions)
+        const ends = placed.slice(i + 1, i + MAX_BRIDGE).filter((e) => canBridge(others, q.item.id, e.item.id));
+        const value = mine ? `${mine.part}:${mine.b}` : '';
+        const covered = !mine && cfg.bridges.some((b) => bridgeRun(cfg, b).some((it) => it.id === q.item.id));
         return (
           <li key={q.item.id}>
             <div className="part"><span>{q.no ? <b>{q.no} · </b> : null}{name}<small>{q.part.pn}</small></span>
@@ -47,8 +51,11 @@ export function PowerPanel({ P, apply, rename, done }: { P: Project; apply: (nex
               <div className="partopts">
                 <input aria-label={`Label for terminal ${q.no}`} value={q.item.label ?? q.label} maxLength={6} onChange={(e) => rename(q.item.id, { label: e.target.value })} />
                 {q.part.kind === 'fuse' && <label className="check"><input type="checkbox" checked={q.item.fuse !== false} onChange={(e) => rename(q.item.id, { fuse: e.target.checked })} /> 2 A fuse</label>}
-                {bridgeable && <select aria-label={`Jumper from terminal ${q.no} to ${next.no}`} value={bridgeOf(q.item.id)} onChange={(e) => apply(setBridge(cfg, q.item.id, next.item.id, (e.target.value || null) as 'red' | 'gray' | null))}>
-                  <option value="">No jumper to {next.no}</option><option value="red">Red jumper to {next.no}</option><option value="gray">Grey jumper to {next.no}</option></select>}
+                {covered && <span className="note">jumpered from above</span>}
+                {!covered && ends.length > 0 && <select aria-label={`Jumper from terminal ${q.no}`} value={value} onChange={(e) => { const [color, to] = e.target.value.split(':'); apply(setBridge(cfg, q.item.id, to ?? mine!.b, (color || null) as 'red' | 'gray' | null)); }}>
+                  <option value="">No jumper</option>
+                  {(['red', 'gray'] as const).flatMap((color) => ends.map((e) => <option key={color + e.item.id} value={`${color}:${e.item.id}`}>{color === 'red' ? 'Red' : 'Grey'} jumper to {e.no}</option>))}
+                </select>}
               </div>
             )}
           </li>

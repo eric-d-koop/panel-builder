@@ -40,3 +40,6 @@ td input{min-height:32px;padding:2px 6px}
 .part{display:flex;gap:4px;align-items:center}.part span{flex:1}.part small{display:block;color:var(--mute);font-size:12px}.part button{min-height:32px;min-width:32px;padding:0}
 .partopts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}.partopts input:not([type]){width:80px;min-height:32px}.partopts select{width:auto;min-height:32px;padding:2px 6px}.check{display:flex;gap:4px;align-items:center;margin:0}.check input{width:auto;min-height:0}
 button:disabled{opacity:.45;cursor:default}
+.modal{position:fixed;inset:0;z-index:20;background:#000a;display:grid;place-items:center;padding:16px}
+.modal form{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(460px,100%);max-height:92vh;overflow:auto}
+.choices{display:flex;gap:8px}.choices button{flex:1}.choices button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}

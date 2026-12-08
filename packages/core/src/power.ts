@@ -34,10 +34,22 @@ export const CATALOG: Record<string, Part> = {
   bracket: { kind: 'bracket', name: 'End bracket CLIPFIX 35-5', width: 5.15, manufacturer: PX, pn: '3022276', desc: 'CLIPFIX 35-5 end bracket' },
 };
 export const FUSE_PART = { manufacturer: 'Littelfuse', pn: '0477002.MXP', desc: 'Fuse 5 x 20 mm ceramic, 2 A slow-blow (Digi-Key F2987-ND)' };
+/** Plug-in bridges by colour and number of positions (6.2 mm pitch). */
 export const BRIDGE_PARTS = {
-  red: { manufacturer: PX, pn: '3030336', desc: 'FBS 2-6 plug-in bridge, red' },
-  gray: { manufacturer: PX, pn: '3032237', desc: 'FBS 2-6 GY plug-in bridge, gray' },
+  red: { 2: '3030336', 3: '3030242', 4: '3030255' },
+  gray: { 2: '3032237', 3: '3032240', 4: '3032279' },
+} as const;
+export const MAX_BRIDGE = 4;
+export const bridgePart = (color: 'red' | 'gray', positions: number) => {
+  const n = positions as 2 | 3 | 4;
+  return { manufacturer: PX, pn: BRIDGE_PARTS[color][n], desc: `FBS ${n}-6${color === 'gray' ? ' GY' : ''} plug-in bridge, ${color}` };
 };
+/** The items a bridge covers, in rail order (empty if its ends are no longer a valid run). */
+export function bridgeRun(c: PowerConfig, b: { a: string; b: string }): PowerItem[] {
+  const i = c.items.findIndex((x) => x.id === b.a), j = c.items.findIndex((x) => x.id === b.b);
+  const run = i >= 0 && j > i ? c.items.slice(i, j + 1) : [];
+  return run.length >= 2 && run.length <= MAX_BRIDGE && run.every((x) => isStrip(partOf(x).kind)) ? run : [];
+}
 
 export function partOf(i: PowerItem): Part {
   if (i.part !== 'custom') return CATALOG[i.part] ?? CATALOG.bracket;
@@ -122,19 +134,27 @@ export function addItem(c: PowerConfig, part: string, custom?: PowerItem['custom
   return n;
 }
 export function removeItem(c: PowerConfig, id: string): PowerConfig {
-  const n = copy(c); n.items = n.items.filter((i) => i.id !== id); n.bridges = n.bridges.filter((b) => b.a !== id && b.b !== id); return pruneBridges(n);
+  const n = copy(c);
+  // removing any terminal under a bridge removes that bridge: it would be the wrong length
+  n.bridges = n.bridges.filter((q) => !bridgeRun(c, q).some((x) => x.id === id));
+  n.items = n.items.filter((i) => i.id !== id); return pruneBridges(n);
 }
 export function moveItem(c: PowerConfig, id: string, by: -1 | 1): PowerConfig {
   const n = copy(c), i = n.items.findIndex((x) => x.id === id), j = i + by;
   if (i < 0 || j < 0 || j >= n.items.length) return c;
-  [n.items[i], n.items[j]] = [n.items[j], n.items[i]]; return pruneBridges(n);
+  // a move that changes what sits under a bridge removes that bridge
+  const before = n.bridges.map((q) => bridgeRun(n, q).map((x) => x.id).join());
+  [n.items[i], n.items[j]] = [n.items[j], n.items[i]];
+  n.bridges = n.bridges.filter((q, k) => bridgeRun(n, q).map((x) => x.id).join() === before[k]);
+  return n;
 }
-/** A 2-position bridge only fits two terminals that sit next to each other. */
+/** A bridge covers 2 to 4 terminals that sit next to each other, none of them already bridged. */
 export function canBridge(c: PowerConfig, a: string, b: string) {
-  const i = c.items.findIndex((x) => x.id === a), j = c.items.findIndex((x) => x.id === b);
-  return i >= 0 && j === i + 1 && [c.items[i], c.items[j]].every((x) => isStrip(partOf(x).kind)) && !c.bridges.some((q) => q.a === a || q.b === b);
+  const ids = bridgeRun(c, { a, b }).map((x) => x.id);
+  return ids.length > 0 && !c.bridges.some((q) => bridgeRun(c, q).some((x) => ids.includes(x.id)));
 }
-export const pruneBridges = (c: PowerConfig): PowerConfig => ({ ...c, bridges: c.bridges.filter((q) => canBridge({ ...c, bridges: [] }, q.a, q.b)) });
+/** Drop bridges whose run was broken by a move or removal. */
+export const pruneBridges = (c: PowerConfig): PowerConfig => ({ ...c, bridges: c.bridges.filter((q) => bridgeRun(c, q).length > 0) });
 export function setBridge(c: PowerConfig, a: string, b: string, part: 'red' | 'gray' | null): PowerConfig {
   const n = copy(c); n.bridges = n.bridges.filter((q) => q.a !== a);
   if (part && canBridge(n, a, b)) n.bridges.push({ a, b, part });

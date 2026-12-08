@@ -3,6 +3,7 @@ import { alignEps, emptyProject, ProjectSchema, type Project } from '@panel/core
 import { ApiError, type Api } from './api';
 import { loadInitial } from './store';
 import { Tool, type Storage } from './App';
+import { Wizard } from './Wizard';
 
 const parse = (d: unknown) => { const p = ProjectSchema.parse(JSON.parse(JSON.stringify(d))); alignEps(p); return p; };
 
@@ -31,6 +32,7 @@ export function Cloud({ api, account }: { api: Api; account?: React.ReactNode })
   const [error, setError] = useState('');
   const [history, setHistory] = useState<{ revision: number; label: string | null; at: string }[] | null>(null);
   const latest = useRef<Project | null>(null);
+  const [wizard, setWizard] = useState(false);
 
   const load = async (id: string) => {
     const p = await api.project(id), data = parse(p.data);
@@ -62,7 +64,7 @@ export function Cloud({ api, account }: { api: Api; account?: React.ReactNode })
       <div className="cloudbar">
         <label htmlFor="proj">Project</label>
         <select id="proj" value={open.id} onChange={(e) => guard(() => load(e.target.value))()}>{list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-        <button onClick={guard(async () => { const name = prompt('Name for the new project'); if (!name?.trim()) return; const { id } = await api.create(name.trim(), emptyProject()); setList(await api.projects()); await load(id); })}>New project</button>
+        <button onClick={() => setWizard(true)}>New project</button>
         <button onClick={guard(async () => {
           const name = prompt('New name for this project', open.name)?.trim(); if (!name || name === open.name) return;
           await api.rename(open.id, name);
@@ -80,6 +82,7 @@ export function Cloud({ api, account }: { api: Api; account?: React.ReactNode })
         <span className="note">Revision {rev}</span>
         <span className="spacer" />{account}
       </div>
+      {wizard && <Wizard onCancel={() => setWizard(false)} onCreate={async (name, data) => { const { id } = await api.create(name, data); setList(await api.projects()); await load(id); setWizard(false); }} />}
       {conflict && <div className="banner" role="alert"><b>{conflict}</b><button onClick={guard(() => load(open.id))}>Load latest</button></div>}
       {error && <div className="banner" role="alert"><b>{error}</b><button onClick={() => setError('')}>Dismiss</button></div>}
       {history && (

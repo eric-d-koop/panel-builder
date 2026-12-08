@@ -1,8 +1,9 @@
 import type { Project } from './schema';
 import { computeBom, type BomRow } from './bom';
 import { drawEnclosure, drawHub, drawPower, drawOutlet, drawPanel, esc } from './draw';
-import { RC, VB, HUB_W, hubIds, hasRail } from './model';
-import { powerOf, layoutPower, isStrip, FUSE_PART, BRIDGE_PARTS } from './power';
+import { RC, HUB_W, hubIds, hasRail } from './model';
+import { panelGeo } from './panel';
+import { powerOf, layoutPower, isStrip, FUSE_PART, bridgePart, bridgeRun } from './power';
 
 const RED = '#c0392b';
 const balloon = (x: number, y: number, n: string | number, r = 7.5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${RED}" stroke-width="1"/><text x="${x}" y="${y + r * .4}" font-size="${r * 1.13}" font-weight="700" fill="${RED}" text-anchor="middle">${n}</text>`;
@@ -12,12 +13,12 @@ const numFor = (bom: BomRow[], pn: string) => bom.find((r) => r.pn === pn)?.n ??
 export interface Sheet { file: string; scale: number; vb: [number, number, number, number]; inner: string }
 
 export function layoutSvg(P: Project, bom: BomRow[]): string {
-  const p = P.pos.pwr, hx = RC + HUB_W / 2;
-  let s = drawEnclosure(hasRail(P)) + hubIds(P).map((h) => drawHub(P, h)).join('') + drawPower(P) + P.eps.filter((e) => e.type === 'outlet').map((e) => drawOutlet(e)).join('');
+  const p = P.pos.pwr, hx = RC + HUB_W / 2, geo = panelGeo(P);
+  let s = drawEnclosure(hasRail(P), geo) + hubIds(P).map((h) => drawHub(P, h)).join('') + drawPower(P) + P.eps.filter((e) => e.type === 'outlet').map((e) => drawOutlet(e)).join('');
   const { placed } = layoutPower(powerOf(P)), strip = placed.filter((q) => isStrip(q.part.kind));
   const pts: [string | number, number, number, 'L' | 'R'][] = [
-    [numFor(bom, 'EN4280'), 2, 260, 'L'], [numFor(bom, 'G3X3WH6'), 350, 620, 'R'], [numFor(bom, 'C3WH6'), 350, 40, 'R'],
-    ...(hasRail(P) ? [[numFor(bom, '0801733'), RC + 17, 1000, 'R'] as [string | number, number, number, 'R']] : []), 
+    [numFor(bom, geo.bom.enclosure[0]), 2, 260, 'L'], [numFor(bom, 'G3X3WH6'), 350, Math.round(geo.h * 0.581), 'R'], [numFor(bom, 'C3WH6'), 350, 40, 'R'],
+    ...(hasRail(P) ? [[numFor(bom, '0801733'), RC + 17, geo.h - 67, 'R'] as [string | number, number, number, 'R']] : []), 
     ...hubIds(P).map((h): [string | number, number, number, 'R'] => [numFor(bom, 'UA-Hub-Door'), hx, P.pos[h] + 40, 'R']),
     ...placed.flatMap((q): [string | number, number, number, 'L' | 'R'][] =>
       q.part.kind === 'ups' ? [[numFor(bom, q.part.pn), 253, p + q.start + 33.6, 'R']]
@@ -115,7 +116,7 @@ export function detailSvg(P: Project, bom: BomRow[], x0: number, y0: number, W: 
   for (const color of ['red', 'gray'] as const) for (const b of cfg.bridges.filter((q) => q.part === color)) {
     const a = center[b.a], c = center[b.b]; if (a === undefined || c === undefined) continue;
     s += `<rect x="${a - 6}" y="${cy - 7}" width="${c - a + 12}" height="10" rx="2" fill="${color === 'red' ? '#d6332b' : '#bfc3c7'}" stroke="${color === 'red' ? '#8f1a14' : '#6a7076'}" stroke-width=".6"/>`;
-    mark(BRIDGE_PARTS[color].pn, (a + c) / 2, cy + 3);
+    mark(bridgePart(color, bridgeRun(cfg, b).length).pn, (a + c) / 2, cy + 3);
   }
   targets.sort((a, b) => a.px - b.px);
   const row0 = cy + 24 * k + 22, rows: typeof targets[] = [[], []];
@@ -157,13 +158,14 @@ export const sheetSvg = (s: Sheet) => {
 };
 
 /** The four export sheets. `date` is injected so output is deterministic. */
-export function buildSheets(P: Project, date: string, title = 'Low Voltage Panel · On-Q EN4280'): Sheet[] {
-  const bom = computeBom(P);
+export function buildSheets(P: Project, date: string, title?: string): Sheet[] {
+  const bom = computeBom(P), geo = panelGeo(P), VB = geo.vb;
+  title ??= `Low Voltage Panel · On-Q ${geo.bom.enclosure[0]}`;
   const head = (x: number, y: number, t: string) => `<text x="${x}" y="${y}" font-size="20" font-weight="700" fill="#15181b">${t}</text><text x="${x}" y="${y + 14}" font-size="9" fill="#5b6268">${esc(title)} · ${date}</text>`;
   const det = detailSvg(P, bom, 0, 0, 470), tb = tableSvg(bom, 0, 0, 470);
   return [
     { file: 'lv-panel-1-wiring.png', scale: 3, vb: [VB.x, VB.y - 44, VB.w, VB.h + 44], inner: head(VB.x + 12, VB.y - 20, 'Wiring') + drawPanel(P) },
-    { file: 'lv-panel-2-layout.png', scale: 3, vb: [-44, -64, 450, 1150], inner: head(-32, -40, 'Panel layout') + layoutSvg(P, bom) },
+    { file: 'lv-panel-2-layout.png', scale: 3, vb: [-44, -64, 450, geo.h + 83], inner: head(-32, -40, 'Panel layout') + layoutSvg(P, bom) },
     { file: 'lv-panel-3-detail-a.png', scale: 5, vb: [-12, -12, det.w + 24, det.h + 24], inner: det.svg },
     { file: 'lv-panel-4-bom.png', scale: 5, vb: [-12, -12, 494, tb.h + 24], inner: tb.svg },
   ];

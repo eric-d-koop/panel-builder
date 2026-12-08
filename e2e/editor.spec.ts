@@ -88,7 +88,7 @@ test('power supply configurator: add, jumper, remove with wires, undo, persists'
 
   await page.getByRole('button', { name: '+ Fuse terminal UT 4-HESI' }).click();
   await page.getByRole('button', { name: '+ Fuse terminal UT 4-HESI' }).click();
-  await page.getByLabel('Jumper from terminal 1 to 2').selectOption('red');
+  await page.getByLabel('Jumper from terminal 1').selectOption({ label: 'Red jumper to 2' });
   await page.getByRole('button', { name: '+ Custom part…' }).click();
   await page.locator('#cp').fill('PS-1'); await page.getByRole('button', { name: 'Add to rail' }).click();
   await expect(page.locator('[data-t$="-ac"]')).toHaveCount(1);

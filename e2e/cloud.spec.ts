@@ -37,8 +37,9 @@ test('server projects: autosave, reload, named revision, restore, stale tab is r
   await expect(page.getByText('21 wires')).toBeVisible();
   await expect(page.getByText('Revision 4', { exact: true })).toBeVisible(); // restore appends
 
-  page.once('dialog', (d) => d.accept('Second site'));
   await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project name').fill('Second site');
+  await page.getByRole('button', { name: 'Start empty' }).click();
   await expect(page.getByText('0 wires')).toBeVisible();
   await expect(page.locator('[data-dev]')).toHaveCount(0);
   await expect(page.locator('[data-ep^="out"]')).toHaveCount(2);
@@ -54,4 +55,22 @@ test('server projects: autosave, reload, named revision, restore, stale tab is r
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.locator('#proj option')).toHaveCount(1);
   await expect(page.getByText('21 wires')).toBeVisible(); // falls back to the remaining project
+});
+
+test('wizard: 28 inch is limited to 2 doors; builds a wired panel with named doors', async ({ page }) => {
+  await page.goto(URL_);
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project name').fill('Wizard job');
+  await page.getByRole('button', { name: '4 doors' }).click();
+  await page.getByRole('button', { name: '28 inch' }).click();
+  await expect(page.getByRole('button', { name: '3 doors' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '2 doors' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByLabel('Door 1 name').fill('Front entry');
+  await page.getByRole('button', { name: 'Build panel' }).click();
+  await expect(page.getByText('21 wires')).toBeVisible();
+  await expect(page.getByText('On-Q EN2800 · 2× UniFi Door Hub')).toBeVisible();
+  await expect(page.getByText('No problems found.')).toBeVisible();
+  await expect(page.locator('[data-ep="door1"]')).toContainText('Front entry');
+  await page.reload();
+  await expect(page.getByText('On-Q EN2800 · 2× UniFi Door Hub')).toBeVisible(); // size is saved
 });
