@@ -3,6 +3,7 @@ import { powerOf, layoutPower, partOf, isStrip, bridgeRun, powerTerminals, MAX_B
 import { terms, autoColor, alignEps } from './model';
 import { hubOfDoor } from './doors';
 import { railSlot } from './rail';
+import { panelGeo } from './panel';
 
 export const needsContinuous = (e: Endpoint) => e.continuous !== false;
 export const needsTriggerPower = (e: Endpoint) => e.triggerPower !== false;
@@ -13,7 +14,7 @@ const END_HARDWARE = ['cover', 'bracket'];
 /**
  * Standard power and lock wiring for the given doors, sizing the terminal strip to what they need:
  *  - its own fused output (same 2 A fuse) for each power need: F1P = door 1 continuous power, F1T = its trigger
- *  - a 0 V terminal for each door with continuous power or a powered trigger
+ *  - its own 0 V terminal for each of those: 0V1P pairs with F1P, 0V1T with F1T
  *  - a TRG terminal for each powered trigger
  *  - a dry trigger goes straight to the hub's LOCK dry NO / COM
  * Without the UPS on the rail only the dry-trigger wiring can be made. Network, reader, battery and AC wiring
@@ -23,7 +24,6 @@ export function wireDoors(P: Project, doorIds: string[]): Wire[] {
   const doors = P.eps.filter((e) => e.type === 'door' && doorIds.includes(e.id) && hubOfDoor(P, e))
     .sort((a, b) => +hubOfDoor(P, a)!.slice(3) - +hubOfDoor(P, b)!.slice(3));
   const cfg = powerOf(P), hasUps = cfg.items.some((i) => i.part === 'ups');
-  const supply = hasUps ? doors.filter((d) => needsContinuous(d) || needsTriggerPower(d)) : [];
   const powered = hasUps ? doors.filter(needsTriggerPower) : [];
   const fuses = hasUps ? doors.flatMap((d) => {
     const n = hubOfDoor(P, d)!.slice(3);
@@ -53,7 +53,7 @@ export function wireDoors(P: Project, doorIds: string[]): Wire[] {
     let t = Math.max(-1, ...kept.map((i) => i.t ?? -1)) + 1, n = 0;
     const used = new Set(kept.map((i) => i.id));
     const make = (part: string, count: number) => Array.from({ length: count }, (): PowerItem => { while (used.has('c' + n)) n++; const id = 'c' + n++; return { id, part, t: t++ }; });
-    blocks = { fuse: make('fuse', fuses.length).map((b, i) => ({ ...b, label: fuses[i].label })), bk: make('bk', supply.length), og: make('og', powered.length) };
+    blocks = { fuse: make('fuse', fuses.length).map((b, i) => ({ ...b, label: fuses[i].label })), bk: make('bk', fuses.length).map((b, i) => ({ ...b, label: '0V' + fuses[i].label.slice(1) })), og: make('og', powered.length) };
     const added = [...blocks.fuse, ...blocks.bk, ...blocks.og];
     const anyStrip = added.length > 0 || head.some((i) => isStrip(partOf(i).kind));
     const end = tail.filter((i) => i.part !== 'cover');
@@ -65,20 +65,21 @@ export function wireDoors(P: Project, doorIds: string[]): Wire[] {
     P.power = next;
     const keys = new Set(powerTerminals(next).map((x) => 'pwr:' + x.key));
     for (const k of Object.keys(P.labels)) if (k.startsWith('pwr:') && !keys.has(k)) delete P.labels[k];
+    // a longer strip moves up if needed, so its terminals stay beside the wire duct
     const length = layoutPower(next).length;
-    if (length) P.pos.pwr = railSlot(P, 'pwr', P.pos.pwr, length) ?? P.pos.pwr;
+    if (length) P.pos.pwr = railSlot(P, 'pwr', Math.min(P.pos.pwr, panelGeo(P).ductBottom - 8 - length), length) ?? P.pos.pwr;
   }
   alignEps(P);
 
   const pairs: [string, string][] = [];
   const screw = (b: PowerItem, side: 0 | 1) => `pwr:k${2 * b.t! + side}`; // 0 = supply side, 1 = field side
   for (const d of doors) {
-    const hub = hubOfDoor(P, d)!, s = supply.indexOf(d), g = powered.indexOf(d);
-    if (s >= 0) {
-      const fused = (use: string) => screw(blocks.fuse[fuses.findIndex((f) => f.door === d.id && f.use === use)], 1);
-      const neg = screw(blocks.bk[s], 1);
-      if (needsContinuous(d)) pairs.push([fused('P'), `${d.id}:d0`], [`${d.id}:d1`, neg]);
-      if (g >= 0) pairs.push([`${d.id}:d3`, neg], [fused('T'), `${hub}:t1`], [screw(blocks.og[g], 0), `${hub}:t0`], [`${d.id}:d2`, screw(blocks.og[g], 1)]);
+    const hub = hubOfDoor(P, d)!, g = powered.indexOf(d);
+    if (fuses.some((f) => f.door === d.id)) {
+      const at = (use: string) => fuses.findIndex((f) => f.door === d.id && f.use === use);
+      const fused = (use: string) => screw(blocks.fuse[at(use)], 1), neg = (use: string) => screw(blocks.bk[at(use)], 1);
+      if (needsContinuous(d)) pairs.push([fused('P'), `${d.id}:d0`], [`${d.id}:d1`, neg('P')]);
+      if (g >= 0) pairs.push([`${d.id}:d3`, neg('T')], [fused('T'), `${hub}:t1`], [screw(blocks.og[g], 0), `${hub}:t0`], [`${d.id}:d2`, screw(blocks.og[g], 1)]);
     }
     if (!needsTriggerPower(d)) pairs.push([`${d.id}:d2`, `${hub}:t0`], [`${d.id}:d3`, `${hub}:t1`]);
   }

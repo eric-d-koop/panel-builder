@@ -10,7 +10,7 @@ describe('wizard', () => {
   it('2 doors follows the reference pattern, with a separate fuse for each power need', () => {
     const p = wizardProject({ size: '42', doors: 2 });
     const named = (q: typeof p) => {
-      const group = new Map(powerTerminals(powerOf(q)).map((x) => ['pwr:' + x.key, x.group.replace(/_\d+$/, '').replace(/^F\d[PT]?$/, 'F')]));
+      const group = new Map(powerTerminals(powerOf(q)).map((x) => ['pwr:' + x.key, x.group.replace(/_\d+$/, '').replace(/^F\d[PT]?$/, 'F').replace(/^0V.*/, '0V')]));
       return q.wires.map((w) => [w.a, w.b].map((r) => (r.startsWith('pwr:k') ? group.get(r)! : r.replace('out2:', 'out1:'))).sort().join(' ~ ')).sort();
     };
     const want = named(ref()), got = named(p);
@@ -21,11 +21,12 @@ describe('wizard', () => {
     const to = (r: string) => { const w = p.wires.find((x) => x.a === r || x.b === r)!; return group.get(w.a === r ? w.b : w.a); };
     expect([to('door1:d0'), to('hub1:t1'), to('door2:d0'), to('hub2:t1')]).toEqual(['F1P', 'F1T', 'F2P', 'F2T']);
     const q = (pn: string) => computeBom(p).find((r) => r.pn === pn)?.qty ?? 0;
-    expect([q('3046032'), q('0477002.MXP'), q('3045143'), q('3045101'), q('3030255'), q('3032237')]).toEqual([4, 4, 2, 2, 1, 1]);
+    expect([q('3046032'), q('0477002.MXP'), q('3045143'), q('3045101'), q('3030255'), q('3032279')]).toEqual([4, 4, 4, 2, 1, 1]);
+    expect(p.power!.items.filter((i) => i.part === 'bk').map((i) => i.label)).toEqual(['0V1P', '0V1T', '0V2P', '0V2T']);
   });
   it.each(cases)('%s inch, %i door(s): complete, clean, on the rail, nothing crossing a terminal', (size, doors) => {
     const p = ProjectSchema.parse(wizardProject({ size, doors })), T = terms(p), geo = panelGeo(p);
-    expect(p.wires).toHaveLength(doors * 8 + 5 + (doors > 2 ? 1 : 0)); // 5+ fuses need a second feed
+    expect(p.wires).toHaveLength(doors * 8 + 5 + (doors > 2 ? 2 : 0)); // 5+ fuses / commons need a second feed each
     for (const w of p.wires) { expect(T[w.a], w.a).toBeDefined(); expect(T[w.b], w.b).toBeDefined(); }
     expect(validate(p)).toEqual([]);
     // door boxes: inside the duct's height, and centred beside the power assembly when there is room
@@ -39,13 +40,19 @@ describe('wizard', () => {
     expect(p.pos.pwr + layoutPower(p.power!).length).toBeLessThanOrEqual(geo.ductBottom);
     expect(wiresOverForeignTerminals(p, T, routes(p, T))).toEqual([]);
     for (const s of buildSheets(p, '2026-01-01')) expect(s.inner).not.toMatch(/NaN|undefined|>\?</);
-    expect(doorKey(p).map((d) => d.nos)).toEqual(Array.from({ length: doors }, (_, i) => [2 * i + 1, 2 * i + 2, 2 * doors + i + 1, 3 * doors + i + 1]));
+    expect(doorKey(p).map((d) => d.nos)).toEqual(Array.from({ length: doors }, (_, i) => [2 * i + 1, 2 * i + 2, 2 * doors + 2 * i + 1, 2 * doors + 2 * i + 2, 4 * doors + i + 1]));
   });
-  it.each([[1, ['3030336'], null], [2, ['3030255'], '3032237'], [3, ['3030255', '3030336'], '3032240'], [4, ['3030255', '3030255'], '3032279']] as const)('%i door(s): all fuses and negatives jumpered, one 2 A fuse per power need', (doors, red, gray) => {
+  it.each([[1, ['3030336'], ['3032237']], [2, ['3030255'], ['3032279']], [3, ['3030255', '3030336'], ['3032279', '3032237']], [4, ['3030255', '3030255'], ['3032279', '3032279']]] as const)('%i door(s): all fuses and negatives jumpered, one 2 A fuse per power need', (doors, red, gray) => {
     const p = wizardProject({ size: '42', doors }), bom = computeBom(p);
     expect(p.power!.bridges.filter((b) => b.part === 'red').length).toBe(red.length);
     for (const pn of new Set(red)) expect(bom.find((r) => r.pn === pn)!.qty).toBe(red.filter((x) => x === pn).length);
-    if (gray) expect(bom.find((r) => r.pn === gray)!.qty).toBe(1);
+    for (const pn of new Set(gray)) expect(bom.find((r) => r.pn === pn)!.qty).toBe(gray.filter((x) => x === pn).length);
+    expect(bom.find((r) => r.pn === '3045143')!.qty).toBe(doors * 2);
+    const negFed = new Set(p.wires.filter((w) => /^pwr:s[23]$/.test(w.a)).map((w) => w.b));
+    expect(negFed.size).toBe(gray.length);
+    // no 0 V terminal is shared between two circuits
+    const strip0V = p.wires.flatMap((w) => [w.a, w.b]).filter((r) => /^pwr:k/.test(r) && powerTerminals(p.power!).find((x) => 'pwr:' + x.key === r)!.role === '0V' && +r.slice(5) % 2 === 1);
+    expect(new Set(strip0V).size).toBe(strip0V.length);
     expect(bom.find((r) => r.pn === '0477002.MXP')!.qty).toBe(doors * 2);
     // every jumpered group has a feed
     const fed = new Set(p.wires.filter((w) => /^pwr:s[01]$/.test(w.a)).map((w) => w.b));
