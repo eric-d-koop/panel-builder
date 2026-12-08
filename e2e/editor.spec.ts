@@ -44,6 +44,21 @@ test('loads reference project, wires, undoes, drags along rail', async ({ page }
   expect(errors).toEqual([]);
 });
 
+test('SVG export carries its own fonts', async ({ page }) => {
+  await page.goto('http://localhost:5173');
+  const first = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export SVGs' }).click();
+  const path = await (await first).path();
+  const { readFileSync } = await import('node:fs');
+  const svg = readFileSync(path!, 'utf8');
+  expect(svg.match(/@font-face/g)).toHaveLength(5);
+  // opened as a standalone file, the embedded fonts load and are used
+  await page.setContent(svg);
+  const loaded = await page.evaluate(async () => { await Promise.all([...document.fonts].map((f) => f.load())); return [...document.fonts].filter((f) => f.status === 'loaded').length; });
+  expect(loaded).toBe(5);
+  await page.screenshot({ path: 'out/svg-export.png' });
+});
+
 test('PNG export produces 4 downloads', async ({ page }) => {
   await page.goto('http://localhost:5173');
   const names: string[] = [];

@@ -52,6 +52,8 @@ describe('API on real Postgres (PGlite)', () => {
     const files = unzipSync(new Uint8Array(await z.arrayBuffer()));
     expect(Object.keys(files).sort()).toEqual(['bom.csv', 'lv-panel-1-wiring.png', 'lv-panel-1-wiring.svg', 'lv-panel-2-layout.png', 'lv-panel-2-layout.svg', 'lv-panel-3-detail-a.png', 'lv-panel-3-detail-a.svg', 'lv-panel-4-bom.png', 'lv-panel-4-bom.svg']);
     expect(Array.from(files['lv-panel-1-wiring.png'].slice(1, 4))).toEqual([80, 78, 71]);
+    const svgText = new TextDecoder().decode(files['lv-panel-1-wiring.svg']);
+    expect(svgText.match(/@font-face/g)).toHaveLength(5); expect(svgText).toContain('base64,AAEAAA'); // TrueType data present
     const pdf = await PDFDocument.load(new Uint8Array(await (await call('GET', `/api/projects/${id}/export.pdf`)).arrayBuffer()));
     expect(pdf.getPageCount()).toBe(4);
   }, 60000);

@@ -1,19 +1,21 @@
 import { Resvg, initWasm } from '@resvg/resvg-wasm';
 import wasmUrl from '@resvg/resvg-wasm/index_bg.wasm?url';
-import { buildSheets, sheetSvg, type Project } from '@panel/core';
+import { buildSheets, sheetSvg, embedFonts, type Project } from '@panel/core';
 import f1 from '../../../packages/core/fonts/Barlow-Regular.ttf?url';
 import f2 from '../../../packages/core/fonts/Barlow-SemiBold.ttf?url';
 import f3 from '../../../packages/core/fonts/Barlow-Bold.ttf?url';
 import f4 from '../../../packages/core/fonts/BarlowCondensed-SemiBold.ttf?url';
 import f5 from '../../../packages/core/fonts/BarlowCondensed-Bold.ttf?url';
 
-let ready: Promise<Uint8Array[]> | null = null;
-function init() {
-  return (ready ??= (async () => {
-    await initWasm(fetch(wasmUrl));
-    return Promise.all([f1, f2, f3, f4, f5].map(async (u) => new Uint8Array(await (await fetch(u)).arrayBuffer())));
-  })());
-}
+let fontData: Promise<Uint8Array[]> | null = null;
+// same order as SHEET_FONTS
+const loadFonts = () => (fontData ??= Promise.all([f1, f2, f3, f4, f5].map(async (u) => {
+  const r = await fetch(u); if (!r.ok) { fontData = null; throw new Error('Could not load the drawing fonts'); }
+  return new Uint8Array(await r.arrayBuffer());
+})));
+let wasm: Promise<void> | null = null;
+const initRenderer = () => (wasm ??= initWasm(fetch(wasmUrl)));
+const base64 = (u: Uint8Array) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
 function download(name: string, blob: Blob) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -21,11 +23,13 @@ function download(name: string, blob: Blob) {
 export async function exportAll(P: Project, kind: 'png' | 'svg', onProgress: (s: string) => void) {
   const date = new Date().toISOString().slice(0, 10);
   const sheets = buildSheets(P, date);
-  const fonts = kind === 'png' ? await init() : [];
+  const fonts = await loadFonts();
+  if (kind === 'png') await initRenderer();
+  const encoded = kind === 'svg' ? fonts.map(base64) : [];
   for (const [i, s] of sheets.entries()) {
     onProgress(`Rendering ${i + 1} of ${sheets.length}…`);
     const svg = sheetSvg(s);
-    if (kind === 'svg') download(s.file.replace('.png', '.svg'), new Blob([svg], { type: 'image/svg+xml' }));
+    if (kind === 'svg') download(s.file.replace('.png', '.svg'), new Blob([embedFonts(svg, encoded)], { type: 'image/svg+xml' }));
     else {
       const png = new Resvg(svg, { font: { fontBuffers: fonts, loadSystemFonts: false, defaultFontFamily: 'Barlow' } }).render().asPng();
       download(s.file, new Blob([png as BlobPart], { type: 'image/png' }));

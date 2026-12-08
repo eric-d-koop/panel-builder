@@ -157,6 +157,18 @@ export const sheetSvg = (s: Sheet) => {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${w * s.scale}" height="${h * s.scale}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff"/>${s.inner}</svg>`;
 };
 
+/** Font files an SVG must carry so it looks the same on any computer. */
+export const SHEET_FONTS = [
+  ['Barlow', 400, 'Barlow-Regular'], ['Barlow', 600, 'Barlow-SemiBold'], ['Barlow', 700, 'Barlow-Bold'],
+  ['Barlow Condensed', 600, 'BarlowCondensed-SemiBold'], ['Barlow Condensed', 700, 'BarlowCondensed-Bold'],
+] as const;
+/** Embed the fonts (base64, in SHEET_FONTS order) into a standalone SVG file. */
+export function embedFonts(svg: string, base64: string[]): string {
+  const css = SHEET_FONTS.map(([family, weight], i) => `@font-face{font-family:'${family}';font-weight:${weight};src:url(data:font/ttf;base64,${base64[i]}) format('truetype')}`).join('');
+  // text without its own font-family inherits Barlow from the root element
+  return svg.replace(/^<svg ([^>]*)>/, (_, attrs) => `<svg ${attrs} font-family="Barlow, Arial, sans-serif"><style>${css}</style>`);
+}
+
 /** The four export sheets. `date` is injected so output is deterministic. */
 export function buildSheets(P: Project, date: string, title?: string): Sheet[] {
   const bom = computeBom(P), geo = panelGeo(P), VB = geo.vb;
