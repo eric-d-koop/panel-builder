@@ -18,6 +18,8 @@ export const EndpointSchema = z.object({
   x: z.number(),
   y: z.number(),
   v2: z.boolean().optional(),
+  /** The Door Hub added with this door. */
+  hub: z.string().optional(),
   /** Door load in amps (strike/maglock). Defaults to DEFAULT_DOOR_AMPS when absent. */
   loadAmps: z.number().min(0).optional(),
 });

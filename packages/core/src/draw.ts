@@ -1,5 +1,5 @@
 import type { Project, TermMap, Endpoint } from './schema';
-import { GEO, PW, PH, RAIL, RC, VB, PLUG, OUT_W, OUT_H, EP_W, HUB_W, HUB_H, DOOR_T, epLeft, epH, hubName, epType, isCord, wireColor, colorHex, terms } from './model';
+import { GEO, PW, PH, RAIL, RC, VB, PLUG, OUT_W, OUT_H, EP_W, HUB_W, HUB_H, DOOR_T, epLeft, epH, hubName, hubIds, epType, isCord, wireColor, colorHex, terms } from './model';
 import { powerOf, layoutPower } from './power';
 import { routes, polyD, wirePath } from './route';
 
@@ -154,7 +154,7 @@ export interface PanelOpts { sel?: { type: string; id: string } | null; pending?
 /** Full wiring view. Pass interactive=false for exports (no hover titles, no pending line). */
 export function drawPanel(P: Project, o: PanelOpts = {}): string {
   const T = terms(P), sel = o.sel ?? null;
-  let s = drawEnclosure() + drawHub(P, 'hub1') + drawHub(P, 'hub2') + drawPower(P) + P.eps.map((e) => drawEp(P, e, sel?.type === 'ep' ? sel.id : null)).join('');
+  let s = drawEnclosure() + hubIds(P).map((h) => drawHub(P, h)).join('') + drawPower(P) + P.eps.map((e) => drawEp(P, e, sel?.type === 'ep' ? sel.id : null)).join('');
   const used = new Set<string>(), R = P.tidy !== false ? routes(P, T) : null;
   let plugs = '';
   for (const w of P.wires) {

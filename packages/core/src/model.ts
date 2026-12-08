@@ -17,7 +17,9 @@ export const PLUG = 24, OUT_W = 114, OUT_H = 12, EP_W = 170, COL_GAP = 8;
 export const HUB_W = 174.9, HUB_H = 126;
 export const powerLength = (P: Project) => layoutPower(powerOf(P)).length;
 export const COL_L = -EP_W - 30, COL_R = PW + 30;
-export const HUBS = ['hub1', 'hub2'];
+export const isHub = (dev: string) => /^hub\d+$/.test(dev);
+/** Door Hubs on this panel, in number order. */
+export const hubIds = (P: Project) => Object.keys(P.pos).filter(isHub).sort((a, b) => +a.slice(3) - +b.slice(3));
 
 export const COLORS: [string, string][] = [
   ['Red', '#d62d20'], ['Black', '#1b1b1b'], ['White', '#f4f4f4'], ['Green', '#1e9e4a'], ['Blue', '#1f6fd1'],
@@ -29,7 +31,7 @@ export const colorHex = (n: string) => (COLORS.find((c) => c[0] === n) || COLORS
 export const DOOR_T = ['Power + (continuous)', 'Power − (continuous)', 'Relay contact in 1', 'Relay contact in 2', 'Reader (PoE)'];
 export const epLeft = (e: Endpoint) => e.x + EP_W / 2 < PW / 2;
 export const epH = (e: Endpoint) => (e.type === 'outlet' ? OUT_H : e.type === 'door' ? 14 + DOOR_T.length * 11 : 25);
-export const hubName = (id: string) => (id === 'hub1' ? 'Door Hub 1' : 'Door Hub 2');
+export const hubName = (id: string) => 'Door Hub ' + id.slice(3);
 export const epType = (P: Project, dev: string) => P.eps.find((x) => x.id === dev)?.type ?? null;
 
 /** Terminal registry in enclosure millimetres, built from block definitions. */
@@ -39,7 +41,7 @@ export function terms(P: Project): TermMap {
     T[dev + ':' + key] = { id: dev + ':' + key, dev, devName, key, name, x, y } as Term;
   };
   const hub = block('ua-hub-door');
-  for (const h of HUBS) {
+  for (const h of hubIds(P)) {
     const X0 = RC - HUB_W / 2, Y0 = P.pos[h];
     for (const t of hub.terminals) add(h, hubName(h), t.key, t.name, X0 + t.x, Y0 + t.y);
   }

@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { seedExample } from './seed';
+
+test.beforeEach(async ({ context }) => { await seedExample(context); });
 
 test('loads reference project, wires, undoes, drags along rail', async ({ page }) => {
   const errors: string[] = [];

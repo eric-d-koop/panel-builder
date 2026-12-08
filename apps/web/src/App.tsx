@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   drawPanel, terms, wireColor, colorHex, isCord, isNet, autoColor, alignEps, computeBom, bomCsv, validate, DEFAULT_DOOR_AMPS,
-  MANUAL, VB, RAIL, HUB_H, powerLength, powerOf, layoutPower, orphanedByPower, powerTerminals, type PowerConfig, type PowerItem, EP_W, OUT_W, epH, epLeft, COL_R, wirePath, type Project, type Endpoint,
+  MANUAL, VB, RAIL, HUB_H, addDoor, removeEndpoint, hubOfDoor, hubIds, hubName, powerLength, powerOf, layoutPower, orphanedByPower, powerTerminals, type PowerConfig, type PowerItem, EP_W, OUT_W, epH, epLeft, COL_R, wirePath, type Project, type Endpoint,
 } from '@panel/core';
 import { persist, clone } from './store';
 import type { Api } from './api';
@@ -128,11 +128,22 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
   const fit = () => setZoom((scrollRef.current?.clientWidth ?? 800) / VB.w);
   useEffect(() => { fit(); }, []);
 
-  const addEp = (type: 'door' | 'net') => {
+  const addDoorWithHub = () => {
+    const n = clone(P), id = addDoor(n);
+    if (!id) { alert('There is no room on the DIN rail for another Door Hub.'); return; }
+    snap(); setP(n); setPending(null); setConfigPower(false); setSel({ type: 'ep', id });
+  };
+  const addNet = () => {
     const id = 'ep' + P.n;
     const y = Math.min(VB.y + VB.h - 70, P.eps.filter((e) => e.type !== 'outlet' && !epLeft(e)).reduce((m, e) => Math.max(m, e.y + epH(e)), 100) + 14);
-    mutate((p) => { const nd = p.eps.filter((e) => e.type === 'door').length + 1; const e: Endpoint = { id, type, name: type === 'door' ? 'Door ' + nd : 'Switch, port', x: COL_R, y }; p.eps.push(e); p.n++; alignEps(p); });
-    setSel({ type: 'ep', id });
+    mutate((p) => { const e: Endpoint = { id, type: 'net', name: 'Switch, port', x: COL_R, y }; p.eps.push(e); p.n++; alignEps(p); });
+    setConfigPower(false); setSel({ type: 'ep', id });
+  };
+  const remove = (e: Endpoint) => {
+    const hub = e.type === 'door' ? hubOfDoor(P, e) : null;
+    const wires = P.wires.filter((w) => [w.a, w.b].some((r) => [e.id, hub].includes(r.split(':')[0]))).length;
+    if ((hub || wires) && !confirm(`Remove ${e.name}${hub ? ` and ${hubName(hub)}` : ''}${wires ? `, and ${wires} wire(s)` : ''}?`)) return;
+    mutate((p) => removeEndpoint(p, e.id)); setSel(null);
   };
   const csv = () => {
     const q = (v: unknown) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
@@ -169,13 +180,13 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
   return (
     <>
       <header className="top">
-        <div><h1>Low Voltage Panel — wiring</h1><p>On-Q EN4280 · 2× UniFi Door Hub · true scale, millimetres</p></div>
+        <div><h1>Low Voltage Panel — wiring</h1><p>On-Q EN4280 · {hubIds(P).length}× UniFi Door Hub · true scale, millimetres</p></div>
         <div className="acts">
           <span id="status" role="status">{busy || status}</span>
           <button className="pri" aria-pressed={P.tidy !== false} onClick={() => mutate((p) => { p.tidy = p.tidy === false; })}>{P.tidy !== false ? 'Show direct lines' : 'Clean up wiring'}</button>
           <button onClick={undo} disabled={!hist.length}>Undo</button><button onClick={redo} disabled={!future.length}>Redo</button>
           <button aria-pressed={configPower} onClick={() => { setConfigPower(!configPower); setSel(null); setPending(null); }}>Power supply</button>
-          <button onClick={() => addEp('door')}>Add door</button><button onClick={() => addEp('net')}>Add network endpoint</button>
+          <button onClick={addDoorWithHub}>Add door</button><button onClick={addNet}>Add network endpoint</button>
           <button onClick={() => run('png')} disabled={!!busy}>Export PNGs</button><button onClick={() => run('svg')} disabled={!!busy}>Export SVGs</button>
           <button onClick={() => save('bom.csv', bomCsv(computeBom(P)), 'text/csv')}>BOM CSV</button>
         </div>
@@ -216,7 +227,7 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
                 <input id="ea" type="number" min="0" step="0.05" value={selEp.loadAmps ?? DEFAULT_DOOR_AMPS} onChange={(e) => mutate((p) => { p.eps.find((x) => x.id === selEp.id)!.loadAmps = Math.max(0, +e.target.value || 0); }, false)} />
                 <p className="note">Default {DEFAULT_DOOR_AMPS} A. Used for the fuse (2 A), UPS (5 A) and relay (1 A) checks.</p></>)}
               <p className="hint">Drag the box to move it. Click its terminals to wire them.</p>
-              <div className="btns"><button className="danger" onClick={() => { mutate((p) => { p.eps = p.eps.filter((x) => x.id !== selEp.id); p.wires = p.wires.filter((w) => !w.a.startsWith(selEp.id + ':') && !w.b.startsWith(selEp.id + ':')); }); setSel(null); }}>Remove</button><button onClick={() => setSel(null)}>Done</button></div>
+              <div className="btns"><button className="danger" onClick={() => remove(selEp)}>Remove</button><button onClick={() => setSel(null)}>Done</button></div>
             </>) : (<>
               <h2>Connect terminals</h2>
               <p className="hint">Click a terminal dot, then a second one to run a wire. Click a wire to recolour or delete it. AC is always black and network always purple; other wires use black, red, brown, blue, green or white.</p>

@@ -1,9 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
+import { seedExample } from './seed';
 const URL_ = 'http://localhost:5174';
 const wire = async (page: Page, a: string, b: string) => {
   await page.locator(`[data-t="${a}"]`).dispatchEvent('pointerdown', { bubbles: true });
   await page.locator(`[data-t="${b}"]`).dispatchEvent('pointerdown', { bubbles: true });
 };
+
+test.beforeEach(async ({ context }) => { await seedExample(context); });
 
 test('server projects: autosave, reload, named revision, restore, stale tab is refused', async ({ page, context }) => {
   await page.goto(URL_);

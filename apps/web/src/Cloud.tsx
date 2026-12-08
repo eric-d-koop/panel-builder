@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { alignEps, emptyPower, ProjectSchema, type Project } from '@panel/core';
+import { alignEps, emptyProject, ProjectSchema, type Project } from '@panel/core';
 import { ApiError, type Api } from './api';
 import { loadInitial } from './store';
 import { Tool, type Storage } from './App';
-import ref from '../../../data/starter-project.json';
 
 const parse = (d: unknown) => { const p = ProjectSchema.parse(JSON.parse(JSON.stringify(d))); alignEps(p); return p; };
-const blankProject = (): Project => parse({ ...ref, eps: ref.eps.filter((e) => e.type === 'outlet'), wires: [], labels: {}, n: 1, power: emptyPower() });
 
 /** Saves are serialised so each one builds on the revision the previous one created. After a conflict nothing more is sent. */
 function createStorage(api: Api, id: string, start: number, onRevision: (n: number) => void, onConflict: (m: string) => void): Storage & { revision: () => number } {
@@ -64,7 +62,7 @@ export function Cloud({ api, account }: { api: Api; account?: React.ReactNode })
       <div className="cloudbar">
         <label htmlFor="proj">Project</label>
         <select id="proj" value={open.id} onChange={(e) => guard(() => load(e.target.value))()}>{list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-        <button onClick={guard(async () => { const name = prompt('Name for the new project'); if (!name?.trim()) return; const { id } = await api.create(name.trim(), blankProject()); setList(await api.projects()); await load(id); })}>New project</button>
+        <button onClick={guard(async () => { const name = prompt('Name for the new project'); if (!name?.trim()) return; const { id } = await api.create(name.trim(), emptyProject()); setList(await api.projects()); await load(id); })}>New project</button>
         <button disabled={!!conflict} onClick={guard(async () => { const label = prompt('Name this revision, e.g. "Issued to customer"'); if (!label?.trim()) return; await storage.save(latest.current!, label.trim()); if (history) setHistory(await api.history(open.id)); })}>Save named revision</button>
         <button aria-pressed={!!history} onClick={guard(async () => setHistory(history ? null : await api.history(open.id)))}>History</button>
         <span className="note">Revision {rev}</span>

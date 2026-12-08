@@ -1,5 +1,5 @@
 import type { Project, TermMap, Term } from './schema';
-import { PW, RC, PLUG, HUB_H, epType, epLeft, isCord, HUBS } from './model';
+import { PW, RC, PLUG, HUB_H, epType, epLeft, isCord, isHub } from './model';
 
 export type Pt = [number, number];
 const DUCT = { L: { x1: 16, x2: 76 }, R: { x1: 286, x2: 346 }, top: { y1: 18, y2: 74 }, y1: 92, y2: 968 } as const;
@@ -41,7 +41,7 @@ export function routes(P: Project, T: TermMap): Record<string, Pt[]> {
     out[w.id] = cands.find((c) => clear(c, [w.a, w.b])) ?? cands[0];
   }
 
-  const isField = (t: Term) => ![...HUBS, 'pwr'].includes(t.dev);
+  const isField = (t: Term) => t.dev !== 'pwr' && !isHub(t.dev);
   const kind = (t: Term) => (isField(t) ? 'field' : t.dev !== 'pwr' && /^t\d/.test(t.key) ? 'top' : t.dev !== 'pwr' && /^b\d/.test(t.key) ? 'bot' : 'mid');
   const fSide = (f: Term): Side => { const e = P.eps.find((x) => x.id === f.dev); return e && epLeft(e) ? 'L' : 'R'; };
 

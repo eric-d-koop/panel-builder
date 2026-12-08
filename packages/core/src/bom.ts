@@ -1,5 +1,5 @@
 import type { Project } from './schema';
-import { HUBS, RAIL } from './model';
+import { hubIds, RAIL } from './model';
 import { powerOf, layoutPower, FUSE_PART, BRIDGE_PARTS } from './power';
 
 export interface BomLine { qty: number; manufacturer: string; pn: string; desc: string }
@@ -44,7 +44,7 @@ function powerLines(P: Project): BomLine[] {
 /** Computed, never typed. Quantities aggregate by part number; outlets are "by others" and excluded. */
 export function computeBom(P: Project): BomRow[] {
   const lines: BomLine[] = [...INFRA];
-  for (const h of HUBS) if (h in P.pos) lines.push(...HUB);
+  for (const _ of hubIds(P)) lines.push(...HUB);
   if ('pwr' in P.pos) lines.push(...powerLines(P));
   const rows: BomRow[] = [];
   for (const l of lines) {
