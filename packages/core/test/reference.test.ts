@@ -29,7 +29,7 @@ describe('reference project', () => {
     const p = P();
     expect(autoColor(p, 'pwr:k1', 'door1:d0')).toBe('Red');
     expect(autoColor(p, 'door1:d1', 'pwr:k5')).toBe('Black');
-    expect(autoColor(p, 'door1:d2', 'pwr:k9')).toBe('White');
+    expect(autoColor(p, 'door1:d2', 'pwr:k9')).toBe('Blue');
   });
   it('routing is deterministic and finite', () => {
     const p = P(), T = terms(p);

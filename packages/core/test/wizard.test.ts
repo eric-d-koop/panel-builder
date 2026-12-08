@@ -38,11 +38,11 @@ describe('wizard', () => {
     expect(bridges.map((r) => r.pn)).toEqual(red ? [red, gray] : []);
     expect(bom.find((r) => r.pn === '0477002.MXP')!.qty).toBe(doors);
   });
-  it.each(cases)('%s inch, %i door(s): trigger wires are brown, none are white', (size, doors) => {
+  it.each(cases)('%s inch, %i door(s): trigger wires are blue, none are white', (size, doors) => {
     const p = wizardProject({ size, doors });
     const trg = p.wires.filter((w) => /TRG/.test(terms(p)[w.a].name + terms(p)[w.b].name));
     expect(trg).toHaveLength(doors * 2);
-    expect(trg.every((w) => w.color === 'Brown')).toBe(true);
+    expect(trg.every((w) => w.color === 'Blue')).toBe(true);
     expect(p.wires.some((w) => w.color === 'White')).toBe(false);
   });
   it.each(cases)('%s inch, %i door(s): lock feeds blue; triggers stay right of the hubs; cord clears the door wiring', (size, doors) => {
@@ -63,13 +63,14 @@ describe('wizard', () => {
     const hits = doorWires.filter((w) => R[w.id].slice(1).some((q, i) => cord.slice(1).some((r, j) => crosses(R[w.id][i], q, cord[j], r))));
     expect(hits.map((w) => w.id)).toEqual([]);
   });
-  it.each(cases)('%s inch, %i door(s): relay contact in 2 is blue, Power − stays black', (size, doors) => {
+  it.each(cases)('%s inch, %i door(s): relay contact 1 is blue, contact 2 brown, Power − black', (size, doors) => {
     const p = wizardProject({ size, doors });
     for (let i = 1; i <= doors; i++) {
-      expect(p.wires.find((w) => w.a === `door${i}:d3`)!.color).toBe('Blue');
+      expect(p.wires.find((w) => w.a === `door${i}:d2`)!.color).toBe('Blue');
+      expect(p.wires.find((w) => w.a === `door${i}:d3`)!.color).toBe('Brown');
       expect(p.wires.find((w) => w.a === `door${i}:d1`)!.color).toBe('Black');
     }
-    expect(autoColor(p, 'pwr:k5', 'door1:d3')).toBe('Blue'); // either click order
+    expect(autoColor(p, 'pwr:k5', 'door1:d3')).toBe('Brown'); // either click order
   });
   it('28 inch: EN2800 parts, one duct stick, 2 doors maximum', () => {
     const p = wizardProject({ size: '28', doors: 2 }), bom = computeBom(p);
