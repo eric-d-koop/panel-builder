@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { useMemo } from 'react';
-import { ClerkProvider, SignedIn, SignedOut, SignIn, UserButton, OrganizationSwitcher, useAuth } from '@clerk/clerk-react';
+import { ClerkProvider, Show, SignIn, UserButton, OrganizationSwitcher, useAuth } from '@clerk/react';
 import '@fontsource/barlow/400.css'; import '@fontsource/barlow/600.css'; import '@fontsource/barlow/700.css';
 import '@fontsource/barlow-condensed/600.css'; import '@fontsource/barlow-condensed/700.css';
 import './style.css';
@@ -21,8 +21,8 @@ function Root() {
   if (__LOCAL_ONLY__ || !__CLERK_PK__) return <Tool initial={loadInitial()} storage={browserStorage} />;
   return (
     <ClerkProvider publishableKey={__CLERK_PK__}>
-      <SignedOut><div className="signin"><h1>Panel Builder</h1><SignIn routing="hash" /></div></SignedOut>
-      <SignedIn><Signed /></SignedIn>
+      <Show when="signed-out"><div className="signin"><h1>Panel Builder</h1><SignIn routing="hash" /></div></Show>
+      <Show when="signed-in"><Signed /></Show>
     </ClerkProvider>
   );
 }
