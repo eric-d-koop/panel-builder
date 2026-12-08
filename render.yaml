@@ -9,6 +9,7 @@ services:
     name: panel-builder-web
     runtime: node
     plan: free
+    region: ohio   # same region as the Neon database
     buildCommand: npm ci && npm run build -w apps/web
     startCommand: npm run start -w apps/api
     healthCheckPath: /healthz
