@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   drawPanel, terms, wireColor, colorHex, isCord, isNet, autoColor, alignEps, computeBom, bomCsv, validate, DEFAULT_DOOR_AMPS,
-  MANUAL, panelGeo, HUB_H, addDoor, removeEndpoint, hubOfDoor, hubIds, hubName, powerLength, powerOf, layoutPower, orphanedByPower, powerTerminals, type PowerConfig, type PowerItem, EP_W, OUT_W, epH, epLeft, COL_R, wirePath, type Project, type Endpoint,
+  MANUAL, panelGeo, railSlot, HUB_H, addDoor, removeEndpoint, hubOfDoor, hubIds, hubName, powerLength, powerOf, layoutPower, orphanedByPower, powerTerminals, type PowerConfig, type PowerItem, EP_W, OUT_W, epH, epLeft, COL_R, wirePath, type Project, type Endpoint,
 } from '@panel/core';
 import { persist, clone } from './store';
 import type { Api } from './api';
@@ -106,7 +106,8 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
       const n = clone(Pref.current);
       if (d.kind === 'dev') {
         const len = d.id === 'pwr' ? powerLength(n) : HUB_H;
-        n.pos[d.id] = Math.round(Math.min(RAIL.y + RAIL.h - len, Math.max(RAIL.y, d.orig + dy)) * 2) / 2; // slides along rail only, clamped
+        // slides along the rail only, and never onto another device
+        n.pos[d.id] = railSlot(n, d.id, Math.round((d.orig + dy) * 2) / 2, len) ?? n.pos[d.id];
       } else {
         const e = n.eps.find((x) => x.id === d.id)!;
         e.x = Math.round(Math.min(VB.x + VB.w - (e.type === 'outlet' ? OUT_W : EP_W) - 2, Math.max(VB.x, d.ox + dx)));
@@ -153,7 +154,8 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
 
   /** Apply a power-assembly edit. Wires on removed terminals are listed first and only dropped if confirmed. */
   const applyPower = (next: PowerConfig) => {
-    if (layoutPower(next).length > RAIL.h) { alert('That does not fit on the rail.'); return; }
+    const length = layoutPower(next).length, slot = length ? railSlot(P, 'pwr', P.pos.pwr, length) : P.pos.pwr;
+    if (slot === null) { alert('That does not fit on the rail without overlapping a Door Hub.'); return; }
     const orphans = orphanedByPower(P.wires, next);
     if (orphans.length) {
       const list = P.wires.filter((w) => orphans.includes(w.id)).map((w) => `• ${T[w.a]?.devName} ${T[w.a]?.name} → ${T[w.b]?.devName} ${T[w.b]?.name}`).join('\n');
@@ -164,7 +166,7 @@ function PanelEditor({ initial, storage, onChange }: ToolProps) {
       p.power = next;
       p.wires = p.wires.filter((w) => !orphans.includes(w.id));
       for (const k of Object.keys(p.labels)) if (k.startsWith('pwr:') && !keep.has(k)) delete p.labels[k];
-      p.pos.pwr = Math.max(RAIL.y, Math.min(p.pos.pwr, RAIL.y + RAIL.h - layoutPower(next).length));
+      p.pos.pwr = slot;
     });
     setSel(null); setPending(null);
   };

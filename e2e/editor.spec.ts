@@ -96,3 +96,17 @@ test('power supply configurator: add, jumper, remove with wires, undo, persists'
   await page.reload();
   await expect(page.locator('[data-t$="-ac"]')).toHaveCount(1);
 });
+
+test('a hub cannot be dragged on top of the power supply', async ({ page }) => {
+  await page.goto('http://localhost:5173');
+  const body = page.locator('[data-dev="hub2"] rect').nth(1);
+  const box = (await body.boundingBox())!;
+  const pwr = (await page.locator('[data-dev="pwr"]').boundingBox())!;
+  const x = box.x + box.width - 12, y = box.y + box.height / 2;
+  await page.mouse.move(x, y); await page.mouse.down();
+  await page.mouse.move(x, y + (pwr.y - box.y), { steps: 8 }); await page.mouse.up(); // aim straight at it
+  const after = (await body.boundingBox())!;
+  expect(after.y).toBeGreaterThan(box.y);                                  // it moved
+  const overlaps = after.y < pwr.y + pwr.height && after.y + after.height > pwr.y;
+  expect(overlaps).toBe(false);
+});
