@@ -47,7 +47,11 @@ export function wizardProject({ size, doors, names = [] }: WizardInput): Project
     );
   }
   wires.push(['pwr:s0', t(0, 0)], ['pwr:s2', t(doors, 0)], ['pwr:bt0', 'pwr:bat+'], ['pwr:bt1', 'pwr:bat-'], ['pwr:ac', 'out1:r0']);
-  P.wires = wires.map(([a, b], i): Wire => ({ id: 'w' + (i + 1), a, b, color: autoColor(P, a, b) }));
+  const triggers = new Set(Array.from({ length: doors }, (_, i) => [t(2 * doors + i, 0), t(2 * doors + i, 1)]).flat());
+  const isTrigger = (ref: string) => triggers.has(ref);
+  P.wires = wires.map(([a, b], i): Wire => ({ id: 'w' + (i + 1), a, b, 
+    // trigger signal wires are brown, as in the reference project (the click-to-wire suggestion is white, which prints faintly)
+    color: isTrigger(a) || isTrigger(b) ? 'Brown' : autoColor(P, a, b) }));
   P.n = wires.length + 1;
   return P;
 }

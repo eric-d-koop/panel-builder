@@ -32,6 +32,13 @@ describe('wizard', () => {
     expect(bridges.map((r) => r.pn)).toEqual(red ? [red, gray] : []);
     expect(bom.find((r) => r.pn === '0477002.MXP')!.qty).toBe(doors);
   });
+  it.each(cases)('%s inch, %i door(s): trigger wires are brown, none are white', (size, doors) => {
+    const p = wizardProject({ size, doors });
+    const trg = p.wires.filter((w) => /TRG/.test(terms(p)[w.a].name + terms(p)[w.b].name));
+    expect(trg).toHaveLength(doors * 2);
+    expect(trg.every((w) => w.color === 'Brown')).toBe(true);
+    expect(p.wires.some((w) => w.color === 'White')).toBe(false);
+  });
   it('28 inch: EN2800 parts, one duct stick, 2 doors maximum', () => {
     const p = wizardProject({ size: '28', doors: 2 }), bom = computeBom(p);
     expect(bom.slice(0, 5).map((r) => [r.pn, r.qty])).toEqual([['EN2800', 1], ['364450-03', 1], ['EN2860', 1], ['G3X3WH6', 1], ['C3WH6', 1]]);
