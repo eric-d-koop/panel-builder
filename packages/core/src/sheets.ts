@@ -190,12 +190,17 @@ export function buildSheets(P: Project, date: string, title?: string): Sheet[] {
   const dim = dimensionSheet(P, (pn) => numFor(bom, pn));
   const det = detailSvg(P, bom, 0, 0, 470), tb = tableSvg(bom, 0, 0, 470, ringNote(P));
   const hasStrip = layoutPower(powerOf(P)).placed.some((q) => isStrip(q.part.kind));
+  // wiring, layout and dimensions share one canvas so the panel is the same size and in the same place on all three
+  const raw: [number, number, number, number][] = [[VB.x, VB.y - 44, VB.w, VB.h + 44], [-44, -64, 450, geo.h + 83], [dim.vb[0], dim.vb[1] - 44, dim.vb[2], dim.vb[3] + 44]];
+  const cx = Math.min(...raw.map((r) => r[0])), cy = Math.min(...raw.map((r) => r[1]));
+  const common: [number, number, number, number] = [cx, cy, Math.max(...raw.map((r) => r[0] + r[2])) - cx, Math.max(...raw.map((r) => r[1] + r[3])) - cy];
+  const title2 = (t: string) => head(cx + 12, cy + 24, t);
   const sheets: Sheet[] = [
-    { file: 'lv-panel-1-wiring.png', scale: 3, vb: [VB.x, VB.y - 44, VB.w, VB.h + 44], inner: head(VB.x + 12, VB.y - 20, 'Wiring') + drawPanel(P) },
-    { file: 'lv-panel-2-layout.png', scale: 3, vb: [-44, -64, 450, geo.h + 83], inner: head(-32, -40, 'Panel layout') + layoutSvg(P, bom) },
+    { file: 'lv-panel-1-wiring.png', scale: 3, vb: common, inner: title2('Wiring') + drawPanel(P) },
+    { file: 'lv-panel-2-layout.png', scale: 3, vb: common, inner: title2('Panel layout') + layoutSvg(P, bom) },
     { file: 'lv-panel-3-detail-a.png', scale: 5, vb: [-12, -12, det.w + 24, det.h + 24], inner: det.svg },
     { file: 'lv-panel-4-bom.png', scale: 5, vb: [-12, -12, 494, tb.h + 24], inner: tb.svg },
-    { file: 'lv-panel-5-dimensions.png', scale: 3, vb: [dim.vb[0], dim.vb[1] - 44, dim.vb[2], dim.vb[3] + 44], inner: head(dim.vb[0] + 12, dim.vb[1] - 20, 'Dimensions (inches)') + dim.inner },
+    { file: 'lv-panel-5-dimensions.png', scale: 3, vb: common, inner: title2('Dimensions (inches)') + dim.inner },
   ];
   // with no terminal strip there is nothing to detail
   return hasStrip ? sheets : sheets.filter((s) => !s.file.includes('detail-a'));
