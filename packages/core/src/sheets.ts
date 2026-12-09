@@ -115,7 +115,7 @@ export function detailSvg(P: Project, bom: BomRow[], x0: number, y0: number, W: 
     } else groups.push({ kind: 'gap', xs: [] });
     x += pw;
   }
-  const CAPTION: Record<string, [string, string]> = { hesi: ['Fused +24V', '#15181b'], ut: ['Negative', '#15181b'], og: ['Unlock signal', '#b8480a'] };
+  const CAPTION: Record<string, [string, string]> = { hesi: ['Fused +24V', '#15181b'], ut: ['Negative', '#15181b'], og: ['Trigger', '#b8480a'] };
   for (const g of groups) if (g.xs.length) {
     const labels = parts.filter((d) => d.kind === g.kind && d.q && g.xs.includes(center[d.q.item.id])).map((d) => d.q!.label);
     if (g.kind === 'ut' && !labels.every((l) => /0\s*v|neg/i.test(l))) continue; // only call it negative if it is
@@ -187,7 +187,7 @@ export function buildSheets(P: Project, date: string, title?: string): Sheet[] {
   const bom = computeBom(P), geo = panelGeo(P), VB = geo.vb;
   title ??= `Low Voltage Panel · On-Q ${geo.bom.enclosure[0]}`;
   const head = (x: number, y: number, t: string) => `<text x="${x}" y="${y + 28}" font-size="10" font-weight="700" fill="${RED}">${ringNote(P)}</text><text x="${x}" y="${y}" font-size="20" font-weight="700" fill="#15181b">${t}</text><text x="${x}" y="${y + 14}" font-size="9" fill="#5b6268">${esc(title)} · ${date}</text>`;
-  const dim = dimensionSheet(P);
+  const dim = dimensionSheet(P, (pn) => numFor(bom, pn));
   const det = detailSvg(P, bom, 0, 0, 470), tb = tableSvg(bom, 0, 0, 470, ringNote(P));
   const hasStrip = layoutPower(powerOf(P)).placed.some((q) => isStrip(q.part.kind));
   const sheets: Sheet[] = [

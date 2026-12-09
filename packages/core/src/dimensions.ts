@@ -45,7 +45,7 @@ function merge(marks: Mark[], side: 'min' | 'max'): Mark[] {
 }
 
 /** The dimension sheet: positions measured from the top and left edges of the enclosure, plus overall sizes. */
-export function dimensionSheet(P: Project): { inner: string; annotations: string; vb: [number, number, number, number] } {
+export function dimensionSheet(P: Project, nums?: (pn: string) => string | number): { inner: string; annotations: string; vb: [number, number, number, number] } {
   const geo = panelGeo(P), H = geo.h, cfg = powerOf(P), { placed, length } = layoutPower(cfg), rail = hasRail(P);
   const panel = drawEnclosure(rail, geo) + hubIds(P).map((h) => drawHub(P, h)).join('') + drawPower(P) + P.eps.filter((e) => e.type === 'outlet').map((e) => drawOutlet(e)).join('');
   let s = ''; // dimension lines, labels and the sizes table
@@ -104,18 +104,21 @@ export function dimensionSheet(P: Project): { inner: string; annotations: string
   /* overall sizes */
   const acrossRail = Math.max(0, ...placed.map((q) => (q.part.kind === 'battery' ? 141 : q.part.kind === 'ups' ? 135 : q.part.kind === 'psu' ? 66 : 58)));
   const widest = Math.max(hubIds(P).length ? HUB_W : 0, acrossRail);
-  const rows: [string, string, string][] = [
-    [`Enclosure ${geo.bom.enclosure[0]}`, inches(PW), inches(H)],
+  const rows: [string, string, string, string?][] = [
+    [`Enclosure ${geo.bom.enclosure[0]}`, inches(PW), inches(H), geo.bom.enclosure[0]],
+    [`Extension ring ${geo.bom.ring[0]}`, 'as enclosure', 'adds depth', geo.bom.ring[0]],
+    [`Door / cover ${geo.bom.door[0]}`, 'as enclosure', 'as enclosure', geo.bom.door[0]],
     ['Wire duct', inches(sides[0].w), 'as placed above'],
-    ...(rail ? [['DIN rail 35 mm', inches(geo.rail.w), inches(geo.rail.h)] as [string, string, string]] : []),
-    ...(hubIds(P).length ? [['Door Hub (each)', inches(HUB_W), inches(HUB_H)] as [string, string, string]] : []),
-    ...(length ? [['Power supply assembly', inches(acrossRail), inches(length - placed[0].start)] as [string, string, string]] : []),
-    ...(block ? [['All devices together', inches(widest), inches(block.bottom - block.top)] as [string, string, string]] : []),
+    ...(rail ? [['DIN rail 35 mm', inches(geo.rail.w), inches(geo.rail.h), '0801733'] as [string, string, string, string?]] : []),
+    ...(hubIds(P).length ? [['Door Hub (each)', inches(HUB_W), inches(HUB_H), 'UA-Hub-Door'] as [string, string, string, string?]] : []),
+    ...(length ? [['Power supply assembly', inches(acrossRail), inches(length - placed[0].start)] as [string, string, string, string?]] : []),
+    ...(block ? [['All devices together', inches(widest), inches(block.bottom - block.top)] as [string, string, string, string?]] : []),
   ];
   const ty = wy + 38, tx = -60, tw = 480, rh = 19;
   s += `<rect x="${tx}" y="${ty}" width="${tw}" height="${rh}" fill="${INK}"/>` + text(tx + 8, ty + 13, 'Overall sizes', { fill: '#fff', size: 11 }) + text(tx + 260, ty + 13, 'Width', { fill: '#fff', size: 11 }) + text(tx + 360, ty + 13, 'Height', { fill: '#fff', size: 11 });
-  rows.forEach(([n, w, h], i) => {
+  rows.forEach(([n, w, h, pn], i) => {
     const y = ty + (i + 1) * rh;
+    if (pn && nums) s += `<circle cx="${tx - 12}" cy="${y + rh / 2}" r="7" fill="#fff" stroke="#c0392b" stroke-width="1"/>` + text(tx - 12, y + rh / 2 + 3.2, String(nums(pn)), { anchor: 'middle', size: 9, fill: '#c0392b' });
     s += `<rect x="${tx}" y="${y}" width="${tw}" height="${rh}" fill="${i % 2 ? '#f1f2f3' : '#ffffff'}" stroke="#c9ccd0" stroke-width=".5"/>` + text(tx + 8, y + 13, n, { fill: INK, size: 11, weight: 600 }) + text(tx + 260, y + 13, w, { fill: INK, size: 11 }) + text(tx + 360, y + 13, h, { fill: INK, size: 11 });
   });
   const ny = ty + (rows.length + 1) * rh + 16;
