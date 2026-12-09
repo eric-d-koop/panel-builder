@@ -108,7 +108,7 @@ export function dimensionSheet(P: Project, nums?: (pn: string) => string | numbe
     [`Enclosure ${geo.bom.enclosure[0]}`, inches(PW), inches(H), geo.bom.enclosure[0]],
     [`Extension ring ${geo.bom.ring[0]}`, 'as enclosure', 'adds depth', geo.bom.ring[0]],
     [`Door / cover ${geo.bom.door[0]}`, 'as enclosure', 'as enclosure', geo.bom.door[0]],
-    ['Wire duct', inches(sides[0].w), 'as placed above'],
+    ['Wire duct', inches(sides[0].w), 'as placed above', 'G3X3WH6'],
     ...(rail ? [['DIN rail 35 mm', inches(geo.rail.w), inches(geo.rail.h), '0801733'] as [string, string, string, string?]] : []),
     ...(hubIds(P).length ? [['Door Hub (each)', inches(HUB_W), inches(HUB_H), 'UA-Hub-Door'] as [string, string, string, string?]] : []),
     ...(length ? [['Power supply assembly', inches(acrossRail), inches(length - placed[0].start)] as [string, string, string, string?]] : []),
