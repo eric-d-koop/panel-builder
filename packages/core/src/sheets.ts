@@ -91,7 +91,7 @@ export function detailSvg(P: Project, bom: BomRow[], x0: number, y0: number, W: 
       s += `<rect x="${x}" y="${cy - 19 * k}" width="${pw}" height="${38 * k}" fill="#eef0f2"/><path d="M${x + 6} ${cy - 19 * k}l-5 10 10 8 -5 10" fill="none" stroke="#5b6268" stroke-width=".8"/><path d="M${x + pw - 6} ${cy - 19 * k}l-5 10 10 8 -5 10" fill="none" stroke="#5b6268" stroke-width=".8"/><text x="${cxp}" y="${cy + 30}" font-size="6" fill="#5b6268" text-anchor="middle">${d.name}</text>`;
       brkX ??= cxp; x += pw; groups.push({ kind: 'gap', xs: [] }); continue;
     }
-    const q = d.q!, up = kind === 'hesi' ? 34 : kind === 'clip' ? 24.3 : 25, dn = kind === 'hesi' ? 24 : kind === 'clip' ? 24.3 : 22.7;
+    const q = d.q!, up = kind === 'hesi' ? 24 : kind === 'clip' ? 24.3 : 25, dn = kind === 'hesi' ? 34 : kind === 'clip' ? 24.3 : 22.7;
     const top = cy - up * k, bot = cy + dn * k;
     const fill = kind === 'og' ? '#e07a1f' : kind === 'clip' ? '#a3a9ae' : kind === 'dut' ? '#8f9499' : '#2a2c2f';
     s += `<rect x="${x}" y="${top}" width="${pw}" height="${bot - top}" rx="1.5" fill="${fill}" stroke="${kind === 'og' ? '#8a4408' : '#111'}" stroke-width=".7"/>`;
@@ -100,8 +100,8 @@ export function detailSvg(P: Project, bom: BomRow[], x0: number, y0: number, W: 
     if (kind === 'hesi' || kind === 'ut' || kind === 'og') {
       for (const sy of [top + 22, bot - 22]) s += `<circle cx="${cxp}" cy="${sy}" r="8" fill="#cfd3d7" stroke="#55595e" stroke-width=".6"/><line x1="${cxp - 5}" y1="${sy + 5}" x2="${cxp + 5}" y2="${sy - 5}" stroke="#2b2f33" stroke-width="1.6"/>`;
       if (kind === 'hesi') {
-        s += `<rect x="${x + 3}" y="${top + 36}" width="${pw - 6}" height="58" rx="2" fill="#3e4247" stroke="#111" stroke-width=".5"/>`;
-        if (q.item.fuse !== false) { s += `<rect x="${cxp - 3}" y="${top + 48}" width="6" height="30" rx="1" fill="#e9e3c9"/>`; fuseT ??= [x + 3, top + 63]; }
+        s += `<rect x="${x + 3}" y="${bot - 94}" width="${pw - 6}" height="58" rx="2" fill="#3e4247" stroke="#111" stroke-width=".5"/>`;
+        if (q.item.fuse !== false) { s += `<rect x="${cxp - 3}" y="${bot - 78}" width="6" height="30" rx="1" fill="#e9e3c9"/>`; fuseT ??= [x + 3, bot - 63]; }
         // the fuse terminal balloon points at the second one when there are two (reference layout)
         hesiCount[q.part.pn] = (hesiCount[q.part.pn] ?? 0) + 1;
         const same = parts.filter((o) => o.q?.part.pn === q.part.pn).length;
@@ -124,11 +124,11 @@ export function detailSvg(P: Project, bom: BomRow[], x0: number, y0: number, W: 
   }
   for (const color of ['red', 'gray'] as const) for (const b of cfg.bridges.filter((q) => q.part === color)) {
     const a = center[b.a], c = center[b.b]; if (a === undefined || c === undefined) continue;
-    s += `<rect x="${a - 6}" y="${cy - 7}" width="${c - a + 12}" height="10" rx="2" fill="${color === 'red' ? '#d6332b' : '#bfc3c7'}" stroke="${color === 'red' ? '#8f1a14' : '#6a7076'}" stroke-width=".6"/>`;
-    mark(bridgePart(color, bridgeRun(cfg, b).length).pn, (a + c) / 2, cy + 3);
+    s += `<rect x="${a - 6}" y="${cy - 64}" width="${c - a + 12}" height="10" rx="2" fill="${color === 'red' ? '#d6332b' : '#bfc3c7'}" stroke="${color === 'red' ? '#8f1a14' : '#6a7076'}" stroke-width=".6"/>`;
+    mark(bridgePart(color, bridgeRun(cfg, b).length).pn, (a + c) / 2, cy - 59);
   }
   targets.sort((a, b) => a.px - b.px);
-  const row0 = cy + 24 * k + 22, rows: typeof targets[] = [[], []];
+  const row0 = cy + 34 * k + 22, rows: typeof targets[] = [[], []];
   for (const t of targets) {
     let r = rows.findIndex((rw) => !rw.length || t.px - rw[rw.length - 1].px >= 17);
     if (r < 0) r = 1;
